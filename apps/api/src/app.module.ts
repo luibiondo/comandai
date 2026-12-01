@@ -11,6 +11,7 @@ import { validateEnv } from './config/env.js';
 import { DiningTablesModule } from './dining-tables/dining-tables.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RestaurantModule } from './restaurant/restaurant.module.js';
+import { TabsModule } from './tabs/tabs.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -27,6 +28,7 @@ import { UsersModule } from './users/users.module.js';
     RestaurantModule,
     CatalogModule,
     DiningTablesModule,
+    TabsModule,
   ],
   controllers: [AppController],
   providers: [

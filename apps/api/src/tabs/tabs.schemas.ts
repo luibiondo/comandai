@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { diningTableRefSchema, userRefSchema } from '../common/schemas.js';
+import { TabStatus } from '../generated/prisma/enums.js';
 
 export const tabTotalsSchema = z
   .object({
@@ -7,3 +9,66 @@ export const tabTotalsSchema = z
     totalCents: z.int(),
   })
   .meta({ id: 'TabTotals' });
+
+export const openTabRequestSchema = z
+  .object({
+    /** Gerado pelo app (UUID v7) para que reenviar a requisição não duplique a comanda. */
+    id: z.uuid().optional(),
+    /** Sem número, o servidor usa o menor livre entre as comandas abertas. */
+    number: z.int().min(1).max(9999).optional(),
+    diningTableId: z.uuid().optional(),
+    customerName: z.string().trim().min(1).max(80).optional(),
+  })
+  .meta({ id: 'OpenTabRequest' });
+
+export type OpenTabRequest = z.infer<typeof openTabRequestSchema>;
+
+export const tabItemSchema = z
+  .object({
+    id: z.uuid(),
+    productId: z.uuid(),
+    productName: z.string(),
+    quantity: z.int(),
+    unitPriceCents: z.int(),
+    /** `quantity × unitPriceCents`, mesmo se o item foi cancelado. */
+    totalCents: z.int(),
+    notes: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    createdBy: userRefSchema,
+    canceledAt: z.iso.datetime().nullable(),
+    canceledBy: userRefSchema.nullable(),
+    cancelReason: z.string().nullable(),
+  })
+  .meta({ id: 'TabItem' });
+
+export type TabItem = z.infer<typeof tabItemSchema>;
+
+export const tabSummarySchema = z
+  .object({
+    id: z.uuid(),
+    number: z.int(),
+    status: z.enum(TabStatus),
+    diningTable: diningTableRefSchema.nullable(),
+    customerName: z.string().nullable(),
+    openedAt: z.iso.datetime(),
+    openedBy: userRefSchema,
+    closedAt: z.iso.datetime().nullable(),
+    /** Linhas de item não canceladas. */
+    activeItemCount: z.int(),
+    /** OPEN: pré-conta com a taxa sugerida; CLOSED: valores congelados; CANCELED: zeros. */
+    totals: tabTotalsSchema,
+  })
+  .meta({ id: 'TabSummary' });
+
+export type TabSummary = z.infer<typeof tabSummarySchema>;
+
+export const tabDetailSchema = tabSummarySchema
+  .extend({
+    /** Por ordem de lançamento, incluindo os cancelados. */
+    items: z.array(tabItemSchema),
+    closedBy: userRefSchema.nullable(),
+    cancelReason: z.string().nullable(),
+  })
+  .meta({ id: 'TabDetail' });
+
+export type TabDetail = z.infer<typeof tabDetailSchema>;

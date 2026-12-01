@@ -1,0 +1,159 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user.js';
+import { DomainError } from '../common/domain-error.js';
+import { uniqueViolationConstraint } from '../common/prisma-errors.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { tabDetailInclude, toTabDetail } from './tab-mapper.js';
+import { lowestFreeNumber } from './tab-numbers.js';
+import type { OpenTabRequest, TabDetail } from './tabs.schemas.js';
+
+/** Índice único parcial: um único número por restaurante entre as comandas OPEN. */
+const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
+const TAB_PRIMARY_KEY = 'tabs_pkey';
+
+/** Tentativas ao escolher o número automaticamente (corrida com outra abertura). */
+const MAX_AUTO_NUMBER_ATTEMPTS = 3;
+
+@Injectable()
+export class TabsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findOne(user: AuthUser, id: string): Promise<TabDetail> {
+    const tab = await this.prisma.tab.findFirst({
+      where: { id, restaurantId: user.restaurantId },
+      include: tabDetailInclude,
+    });
+    if (!tab) {
+      throw new DomainError(
+        HttpStatus.NOT_FOUND,
+        'TAB_NOT_FOUND',
+        'Comanda não encontrada',
+      );
+    }
+    return toTabDetail(tab, tab.restaurant.serviceFeePercent);
+  }
+
+  /**
+   * Abre a comanda. Reenviar com o mesmo `id` devolve a comanda já criada (D6).
+   * Cada tentativa é uma transação nova: no Postgres, um erro aborta a transação.
+   */
+  async open(user: AuthUser, input: OpenTabRequest): Promise<TabDetail> {
+    if (input.id) {
+      const existing = await this.findReplay(user, input.id);
+      if (existing) return existing;
+    }
+
+    for (let attempt = 1; ; attempt++) {
+      let id: string;
+      try {
+        id = await this.prisma.$transaction((tx) =>
+          this.insert(tx, user, input),
+        );
+      } catch (error) {
+        const constraint = uniqueViolationConstraint(error);
+        if (
+          constraint !== TAB_PRIMARY_KEY &&
+          constraint !== OPEN_NUMBER_INDEX
+        ) {
+          throw error;
+        }
+        // Reenvio concorrente: a outra requisição com o mesmo id gravou primeiro
+        // (o Postgres pode acusar a PK ou o número, conforme o índice checado antes).
+        if (input.id) {
+          const existing = await this.findReplay(user, input.id);
+          if (existing) return existing;
+        }
+        if (constraint === TAB_PRIMARY_KEY) throw error;
+        // Número automático disputado com outra abertura: escolhe de novo.
+        if (input.number === undefined && attempt < MAX_AUTO_NUMBER_ATTEMPTS) {
+          continue;
+        }
+        throw new DomainError(
+          HttpStatus.CONFLICT,
+          'TAB_NUMBER_IN_USE',
+          'Já existe uma comanda aberta com este número',
+        );
+      }
+      return this.findOne(user, id);
+    }
+  }
+
+  /** Valida a mesa, escolhe o número e cria a comanda. Devolve o id. */
+  private async insert(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    input: OpenTabRequest,
+  ): Promise<string> {
+    const { restaurantId } = user;
+    if (input.diningTableId) {
+      await this.assertActiveDiningTable(tx, restaurantId, input.diningTableId);
+    }
+    const number =
+      input.number ?? (await this.lowestFreeNumber(tx, restaurantId));
+    const tab = await tx.tab.create({
+      data: {
+        id: input.id,
+        restaurantId,
+        number,
+        diningTableId: input.diningTableId,
+        customerName: input.customerName,
+        openedById: user.id,
+      },
+      select: { id: true },
+    });
+    return tab.id;
+  }
+
+  private async assertActiveDiningTable(
+    tx: Prisma.TransactionClient,
+    restaurantId: string,
+    diningTableId: string,
+  ): Promise<void> {
+    const table = await tx.diningTable.findFirst({
+      where: { id: diningTableId, restaurantId, isActive: true },
+      select: { id: true },
+    });
+    if (!table) {
+      throw new DomainError(
+        HttpStatus.NOT_FOUND,
+        'DINING_TABLE_NOT_FOUND',
+        'Mesa não encontrada',
+      );
+    }
+  }
+
+  private async lowestFreeNumber(
+    tx: Prisma.TransactionClient,
+    restaurantId: string,
+  ): Promise<number> {
+    const open = await tx.tab.findMany({
+      where: { restaurantId, status: 'OPEN' },
+      select: { number: true },
+    });
+    return lowestFreeNumber(open.map((tab) => tab.number));
+  }
+
+  /**
+   * Comanda com este `id` (reenvio da abertura). De outro restaurante: `ID_CONFLICT`.
+   * É a única busca sem `restaurantId`: o id é único no banco todo.
+   */
+  private async findReplay(
+    user: AuthUser,
+    id: string,
+  ): Promise<TabDetail | null> {
+    const tab = await this.prisma.tab.findUnique({
+      where: { id },
+      select: { restaurantId: true },
+    });
+    if (!tab) return null;
+    if (tab.restaurantId !== user.restaurantId) {
+      throw new DomainError(
+        HttpStatus.CONFLICT,
+        'ID_CONFLICT',
+        'Este id já pertence a outra comanda',
+      );
+    }
+    return this.findOne(user, id);
+  }
+}

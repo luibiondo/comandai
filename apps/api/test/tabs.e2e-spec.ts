@@ -1,0 +1,557 @@
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { DomainError } from '../src/common/domain-error.js';
+import { lockOpenTab } from '../src/tabs/tab-lock.js';
+import { createTestApp, loginAs } from './support/app.js';
+import {
+  resetDb,
+  seedFixture,
+  testPrisma,
+  type Fixture,
+} from './support/db.js';
+
+const ZERO_TOTALS = { subtotalCents: 0, serviceFeeCents: 0, totalCents: 0 };
+
+/** Espera até alguma conexão do banco de teste ficar parada esperando uma trava. */
+async function waitForLockWait(): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    const [{ waiting }] = await testPrisma.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if (waiting > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('Nenhuma query ficou esperando trava');
+}
+
+const ascending = (a: number, b: number) => a - b;
+
+describe('Tabs (e2e)', () => {
+  let app: INestApplication;
+  let fx: Fixture;
+  let token: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDb();
+    fx = await seedFixture();
+    token = await loginAs(app, fx.a.employee.email);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await testPrisma.$disconnect();
+  });
+
+  const open = (body: object, bearer = token) =>
+    request(app.getHttpServer())
+      .post('/tabs')
+      .set('Authorization', `Bearer ${bearer}`)
+      .send(body);
+
+  const get = (id: string, bearer = token) =>
+    request(app.getHttpServer())
+      .get(`/tabs/${id}`)
+      .set('Authorization', `Bearer ${bearer}`);
+
+  /**
+   * Faz o POST enquanto outra transação grava (sem commit) uma comanda com o
+   * mesmo id. O commit só sai quando o INSERT da API está bloqueado esperando
+   * por ela: força o caminho da violação da PK, depois da busca pelo id.
+   */
+  const openWhileInserting = async (
+    tab: { id: string; restaurantId: string; openedById: string },
+    body: object,
+  ) => {
+    let response: Promise<Awaited<ReturnType<typeof open>>> | undefined;
+    await testPrisma.$transaction(async (tx) => {
+      await tx.tab.create({ data: { ...tab, number: 1 } });
+      // `.then` dispara a requisição sem esperar a resposta.
+      response = open(body).then((res) => res);
+      await waitForLockWait();
+    });
+    return response!;
+  };
+
+  const createTab = (data: {
+    restaurantId?: string;
+    openedById?: string;
+    number: number;
+    id?: string;
+    status?: 'OPEN' | 'CLOSED' | 'CANCELED';
+    closedById?: string;
+    closedAt?: Date;
+    cancelReason?: string;
+    subtotalCents?: number;
+    serviceFeeCents?: number;
+    totalCents?: number;
+  }) =>
+    testPrisma.tab.create({
+      data: {
+        restaurantId: fx.a.id,
+        openedById: fx.a.employee.id,
+        ...data,
+      },
+    });
+
+  const addItem = (
+    tabId: string,
+    data: {
+      productId: string;
+      quantity: number;
+      unitPriceCents: number;
+      createdAt: Date;
+      notes?: string;
+      canceledAt?: Date;
+      canceledById?: string;
+      cancelReason?: string;
+    },
+  ) =>
+    testPrisma.tabItem.create({
+      data: {
+        restaurantId: fx.a.id,
+        tabId,
+        createdById: fx.a.employee.id,
+        ...data,
+      },
+    });
+
+  const closeTab = (id: string) =>
+    testPrisma.tab.update({
+      where: { id },
+      data: { status: 'CLOSED', closedAt: new Date() },
+    });
+
+  describe('POST /tabs', () => {
+    it('exige login', async () => {
+      await request(app.getHttpServer()).post('/tabs').send({}).expect(401);
+    });
+
+    it('abre comanda com número, mesa e cliente', async () => {
+      const res = await open({
+        number: 12,
+        diningTableId: fx.a.tables.t1,
+        customerName: '  Ana  ',
+      }).expect(201);
+
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        number: 12,
+        status: 'OPEN',
+        diningTable: { id: fx.a.tables.t1, number: 1 },
+        customerName: 'Ana',
+        openedAt: expect.any(String),
+        openedBy: { id: fx.a.employee.id, name: 'Garçom A' },
+        closedAt: null,
+        activeItemCount: 0,
+        totals: ZERO_TOTALS,
+        items: [],
+        closedBy: null,
+        cancelReason: null,
+      });
+      expect(new Date(res.body.openedAt).toISOString()).toBe(res.body.openedAt);
+
+      const row = await testPrisma.tab.findUniqueOrThrow({
+        where: { id: res.body.id },
+      });
+      expect(row.restaurantId).toBe(fx.a.id);
+      expect(row.openedById).toBe(fx.a.employee.id);
+    });
+
+    it('abre comanda avulsa (sem mesa nem cliente)', async () => {
+      const res = await open({ number: 3 }).expect(201);
+      expect(res.body).toMatchObject({
+        number: 3,
+        diningTable: null,
+        customerName: null,
+      });
+    });
+
+    it('sem número usa o menor livre', async () => {
+      const first = await open({ number: 1 }).expect(201);
+      await open({ number: 2 }).expect(201);
+
+      const third = await open({}).expect(201);
+      expect(third.body.number).toBe(3);
+
+      await closeTab(first.body.id);
+      const next = await open({}).expect(201);
+      expect(next.body.number).toBe(1);
+    });
+
+    it('409 TAB_NUMBER_IN_USE para número em uso; número de comanda fechada pode ser reutilizado', async () => {
+      const first = await open({ number: 5 }).expect(201);
+
+      const conflict = await open({ number: 5 }).expect(409);
+      expect(conflict.body).toMatchObject({
+        statusCode: 409,
+        code: 'TAB_NUMBER_IN_USE',
+      });
+
+      await closeTab(first.body.id);
+      const reused = await open({ number: 5 }).expect(201);
+      expect(reused.body.id).not.toBe(first.body.id);
+      expect(await testPrisma.tab.count({ where: { number: 5 } })).toBe(2);
+    });
+
+    it('número aberto em outro restaurante não conflita', async () => {
+      await createTab({
+        restaurantId: fx.b.id,
+        openedById: fx.b.admin.id,
+        number: 5,
+      });
+      await open({ number: 5 }).expect(201);
+    });
+
+    it('404 DINING_TABLE_NOT_FOUND para mesa inativa e para mesa de B', async () => {
+      for (const diningTableId of [
+        fx.a.tables.inactive9,
+        fx.b.tables.t1,
+        randomUUID(),
+      ]) {
+        const res = await open({ number: 4, diningTableId }).expect(404);
+        expect(res.body).toMatchObject({
+          statusCode: 404,
+          code: 'DINING_TABLE_NOT_FOUND',
+        });
+      }
+      expect(await testPrisma.tab.count()).toBe(0);
+    });
+
+    it('400 para corpo inválido', async () => {
+      for (const body of [
+        { number: 0 },
+        { number: 10000 },
+        { number: 1.5 },
+        { customerName: '   ' },
+        { customerName: 'x'.repeat(81) },
+        { id: 'nao-e-uuid' },
+        { diningTableId: 'nao-e-uuid' },
+      ]) {
+        const res = await open(body).expect(400);
+        expect(res.body.code).toBeUndefined();
+      }
+      expect(await testPrisma.tab.count()).toBe(0);
+    });
+
+    it('retry com o mesmo id não duplica', async () => {
+      const id = randomUUID();
+      const body = {
+        id,
+        number: 7,
+        diningTableId: fx.a.tables.t2,
+        customerName: 'Bia',
+      };
+      const first = await open(body).expect(201);
+      const second = await open(body).expect(201);
+
+      expect(first.body.id).toBe(id);
+      expect(second.body).toEqual(first.body);
+      expect(await testPrisma.tab.count()).toBe(1);
+
+      // O reenvio devolve a comanda existente sem alterar nada.
+      const changed = await open({ id, number: 8, customerName: 'Outra' });
+      expect(changed.status).toBe(201);
+      expect(changed.body).toEqual(first.body);
+      expect(await testPrisma.tab.count()).toBe(1);
+    });
+
+    it('retry simultâneo com o mesmo id não duplica', async () => {
+      const id = randomUUID();
+      const results = await Promise.all([open({ id }), open({ id })]);
+
+      expect(results.map((r) => r.status)).toEqual([201, 201]);
+      expect(results.map((r) => r.body.id)).toEqual([id, id]);
+      expect(await testPrisma.tab.count()).toBe(1);
+    });
+
+    it('retry concorrente: o mesmo id gravado durante a abertura devolve a comanda', async () => {
+      const id = randomUUID();
+      const res = await openWhileInserting(
+        { id, restaurantId: fx.a.id, openedById: fx.a.employee.id },
+        { id, customerName: 'Caio' },
+      );
+
+      expect(res.status).toBe(201);
+      expect(res.body).toMatchObject({ id, number: 1, customerName: null });
+      expect(await testPrisma.tab.count()).toBe(1);
+    });
+
+    it('409 ID_CONFLICT para id gravado em outro restaurante durante a abertura', async () => {
+      const id = randomUUID();
+      const res = await openWhileInserting(
+        { id, restaurantId: fx.b.id, openedById: fx.b.admin.id },
+        { id },
+      );
+
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ statusCode: 409, code: 'ID_CONFLICT' });
+      expect(
+        await testPrisma.tab.count({ where: { restaurantId: fx.a.id } }),
+      ).toBe(0);
+    });
+
+    it('409 ID_CONFLICT para id de comanda de outro restaurante', async () => {
+      const tabB = await createTab({
+        restaurantId: fx.b.id,
+        openedById: fx.b.admin.id,
+        number: 1,
+      });
+
+      const res = await open({ id: tabB.id, number: 1 }).expect(409);
+      expect(res.body).toMatchObject({ statusCode: 409, code: 'ID_CONFLICT' });
+
+      const after = await testPrisma.tab.findUniqueOrThrow({
+        where: { id: tabB.id },
+      });
+      expect(after).toEqual(tabB);
+      expect(await testPrisma.tab.count()).toBe(1);
+    });
+
+    it('duas aberturas simultâneas com o mesmo número', async () => {
+      const results = await Promise.all([
+        open({ number: 20 }),
+        open({ number: 20 }),
+      ]);
+
+      expect(results.map((r) => r.status).sort(ascending)).toEqual([201, 409]);
+      const conflict = results.find((r) => r.status === 409)!;
+      expect(conflict.body.code).toBe('TAB_NUMBER_IN_USE');
+      expect(await testPrisma.tab.count({ where: { number: 20 } })).toBe(1);
+    });
+
+    it('aberturas simultâneas sem número recebem números diferentes', async () => {
+      const results = await Promise.all([open({}), open({}), open({})]);
+
+      expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
+      expect(
+        results.map((r) => r.body.number as number).sort(ascending),
+      ).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe('GET /tabs/:id', () => {
+    it('devolve o detalhe com itens, cancelados inclusive, e totais da pré-conta', async () => {
+      await testPrisma.restaurant.update({
+        where: { id: fx.a.id },
+        data: { serviceFeePercent: 12 },
+      });
+      const opened = await open({
+        number: 9,
+        diningTableId: fx.a.tables.t3,
+      }).expect(201);
+      const tabId: string = opened.body.id;
+
+      const t0 = new Date('2026-12-01T12:00:00.000Z');
+      const t1 = new Date('2026-12-01T12:01:00.000Z');
+      const canceledAt = new Date('2026-12-01T12:02:00.000Z');
+      const coke = await addItem(tabId, {
+        productId: fx.a.products.coke,
+        quantity: 2,
+        unitPriceCents: 700,
+        createdAt: t0,
+        notes: 'sem gelo',
+      });
+      const steak = await addItem(tabId, {
+        productId: fx.a.products.steak,
+        quantity: 1,
+        unitPriceCents: 5800,
+        createdAt: t1,
+        canceledAt,
+        canceledById: fx.a.admin.id,
+        cancelReason: 'pedido errado',
+      });
+
+      const res = await get(tabId).expect(200);
+      expect(res.body).toEqual({
+        ...opened.body,
+        activeItemCount: 1,
+        // 1400 × 12% = 168; o filé cancelado não entra.
+        totals: { subtotalCents: 1400, serviceFeeCents: 168, totalCents: 1568 },
+        items: [
+          {
+            id: coke.id,
+            productId: fx.a.products.coke,
+            productName: 'Coca',
+            quantity: 2,
+            unitPriceCents: 700,
+            totalCents: 1400,
+            notes: 'sem gelo',
+            createdAt: t0.toISOString(),
+            createdBy: { id: fx.a.employee.id, name: 'Garçom A' },
+            canceledAt: null,
+            canceledBy: null,
+            cancelReason: null,
+          },
+          {
+            id: steak.id,
+            productId: fx.a.products.steak,
+            productName: 'Filé',
+            quantity: 1,
+            unitPriceCents: 5800,
+            totalCents: 5800,
+            notes: null,
+            createdAt: t1.toISOString(),
+            createdBy: { id: fx.a.employee.id, name: 'Garçom A' },
+            canceledAt: canceledAt.toISOString(),
+            canceledBy: { id: fx.a.admin.id, name: 'Dona A' },
+            cancelReason: 'pedido errado',
+          },
+        ],
+      });
+    });
+
+    it('comanda fechada usa os totais congelados', async () => {
+      const closedAt = new Date('2026-12-01T13:00:00.000Z');
+      const tab = await createTab({
+        number: 1,
+        status: 'CLOSED',
+        closedAt,
+        closedById: fx.a.admin.id,
+        subtotalCents: 1400,
+        serviceFeeCents: 0,
+        totalCents: 1400,
+      });
+      await addItem(tab.id, {
+        productId: fx.a.products.coke,
+        quantity: 3,
+        unitPriceCents: 700,
+        createdAt: new Date('2026-12-01T12:00:00.000Z'),
+      });
+
+      const res = await get(tab.id).expect(200);
+      expect(res.body).toMatchObject({
+        status: 'CLOSED',
+        closedAt: closedAt.toISOString(),
+        closedBy: { id: fx.a.admin.id, name: 'Dona A' },
+        activeItemCount: 1,
+        totals: { subtotalCents: 1400, serviceFeeCents: 0, totalCents: 1400 },
+      });
+    });
+
+    it('comanda cancelada tem totais zerados', async () => {
+      const tab = await createTab({
+        number: 1,
+        status: 'CANCELED',
+        closedAt: new Date(),
+        closedById: fx.a.admin.id,
+        cancelReason: 'cliente desistiu',
+      });
+      await addItem(tab.id, {
+        productId: fx.a.products.coke,
+        quantity: 1,
+        unitPriceCents: 700,
+        createdAt: new Date(),
+      });
+
+      const res = await get(tab.id).expect(200);
+      expect(res.body).toMatchObject({
+        status: 'CANCELED',
+        cancelReason: 'cliente desistiu',
+        totals: ZERO_TOTALS,
+      });
+    });
+
+    it('404 TAB_NOT_FOUND para comanda de outro restaurante ou inexistente', async () => {
+      const opened = await open({ number: 1 }).expect(201);
+      const tokenB = await loginAs(app, fx.b.admin.email);
+
+      for (const [id, bearer] of [
+        [opened.body.id, tokenB],
+        [randomUUID(), token],
+      ] as const) {
+        const res = await get(id, bearer).expect(404);
+        expect(res.body).toMatchObject({
+          statusCode: 404,
+          code: 'TAB_NOT_FOUND',
+        });
+      }
+    });
+
+    it('400 para id inválido', async () => {
+      await get('nao-e-uuid').expect(400);
+    });
+  });
+
+  describe('lockOpenTab', () => {
+    const lock = (restaurantId: string, tabId: string) =>
+      testPrisma.$transaction((tx) => lockOpenTab(tx, restaurantId, tabId));
+
+    const errorOf = (promise: Promise<unknown>) =>
+      promise.then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+
+    const expectDomainError = (
+      error: unknown,
+      status: number,
+      code: string,
+    ) => {
+      expect(error).toBeInstanceOf(DomainError);
+      expect((error as DomainError).getStatus()).toBe(status);
+      expect((error as DomainError).getResponse()).toMatchObject({ code });
+    };
+
+    it('passa em comanda aberta do restaurante', async () => {
+      const tab = await createTab({ number: 1 });
+      await expect(lock(fx.a.id, tab.id)).resolves.toBeUndefined();
+    });
+
+    it('TAB_NOT_OPEN para comanda fechada ou cancelada', async () => {
+      const closed = await createTab({ number: 1, status: 'CLOSED' });
+      const canceled = await createTab({ number: 2, status: 'CANCELED' });
+      expectDomainError(
+        await errorOf(lock(fx.a.id, closed.id)),
+        409,
+        'TAB_NOT_OPEN',
+      );
+      expectDomainError(
+        await errorOf(lock(fx.a.id, canceled.id)),
+        409,
+        'TAB_NOT_OPEN',
+      );
+    });
+
+    it('TAB_NOT_FOUND para comanda de outro restaurante ou inexistente', async () => {
+      const tab = await createTab({ number: 1 });
+      expectDomainError(
+        await errorOf(lock(fx.b.id, tab.id)),
+        404,
+        'TAB_NOT_FOUND',
+      );
+      expectDomainError(
+        await errorOf(lock(fx.a.id, randomUUID())),
+        404,
+        'TAB_NOT_FOUND',
+      );
+    });
+
+    it('segura a comanda até o fim da transação', async () => {
+      const tab = await createTab({ number: 1 });
+      let secondSettled = false;
+      let second: Promise<unknown> = Promise.resolve();
+
+      await testPrisma.$transaction(async (tx) => {
+        await lockOpenTab(tx, fx.a.id, tab.id);
+        second = errorOf(lock(fx.a.id, tab.id)).finally(() => {
+          secondSettled = true;
+        });
+        // A segunda trava espera a primeira transação terminar.
+        await waitForLockWait();
+        expect(secondSettled).toBe(false);
+        await tx.tab.update({
+          where: { id: tab.id },
+          data: { status: 'CLOSED', closedAt: new Date() },
+        });
+      });
+
+      // Depois do commit, a segunda vê a comanda já fechada.
+      expectDomainError(await second, 409, 'TAB_NOT_OPEN');
+    });
+  });
+});

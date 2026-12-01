@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { lockOpenTab } from '../src/tabs/tab-lock.js';
 import { createTestApp, loginAs } from './support/app.js';
 import {
+  createTab,
   resetDb,
   seedFixture,
   testPrisma,
@@ -11,11 +13,22 @@ import {
 import { uuidv7 } from './support/ids.js';
 import { holdTransaction } from './support/locks.js';
 
-/** `n` ids UUID v7 em ordem decrescente (o desempate por `id` inverteria a ordem). */
+/** `n` ids UUID v7 em ordem decrescente (ordenar por `id` inverteria a ordem). */
 const descendingIds = (n: number) =>
   Array.from({ length: n }, () => uuidv7())
     .sort()
     .reverse();
+
+/** `createdAt` é o horário real do lançamento, entre `before` e `after` (ms). */
+const expectLaunchedBetween = (
+  createdAt: string,
+  before: number,
+  after: number,
+) => {
+  const launchedAt = Date.parse(createdAt);
+  expect(launchedAt).toBeGreaterThanOrEqual(before);
+  expect(launchedAt).toBeLessThanOrEqual(after);
+};
 
 describe('Tab items (e2e)', () => {
   let app: INestApplication;
@@ -37,19 +50,20 @@ describe('Tab items (e2e)', () => {
     await testPrisma.$disconnect();
   });
 
-  const createTab = (data: {
-    restaurantId?: string;
-    openedById?: string;
-    number: number;
-    status?: 'OPEN' | 'CLOSED' | 'CANCELED';
-    closedAt?: Date;
-  }) =>
-    testPrisma.tab.create({
+  const closeTab = (id: string) =>
+    testPrisma.tab.update({
+      where: { id },
       data: {
-        restaurantId: fx.a.id,
-        openedById: fx.a.employee.id,
-        ...data,
+        status: 'CLOSED',
+        closedAt: new Date(),
+        closedById: fx.a.admin.id,
       },
+    });
+
+  const deactivate = (productId: string) =>
+    testPrisma.product.update({
+      where: { id: productId },
+      data: { isActive: false },
     });
 
   const post = (tabId: string, body: object, bearer = token) =>
@@ -71,7 +85,7 @@ describe('Tab items (e2e)', () => {
 
   describe('POST /tabs/:id/items', () => {
     it('exige login', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       await request(app.getHttpServer())
         .post(`/tabs/${tab.id}/items`)
         .send({ items: [{ productId: fx.a.products.coke, quantity: 1 }] })
@@ -79,12 +93,14 @@ describe('Tab items (e2e)', () => {
     });
 
     it('lança lote com preço do momento', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
 
+      const before = Date.now();
       const res = await addItems(tab.id, [
         { productId: fx.a.products.coke, quantity: 2 },
         { productId: fx.a.products.steak, quantity: 1, notes: '  ao ponto  ' },
       ]).expect(201);
+      const after = Date.now();
 
       const createdBy = { id: fx.a.employee.id, name: 'Garçom A' };
       expect(res.body).toMatchObject({
@@ -125,6 +141,10 @@ describe('Tab items (e2e)', () => {
         },
       ]);
 
+      for (const item of res.body.items) {
+        expectLaunchedBetween(item.createdAt, before, after);
+      }
+
       const rows = await testPrisma.tabItem.findMany({
         where: { tabId: tab.id },
       });
@@ -139,13 +159,13 @@ describe('Tab items (e2e)', () => {
         where: { id: fx.a.products.coke },
         data: { priceCents: 900 },
       });
-      const after = await get(tab.id).expect(200);
-      expect(after.body.items[0].unitPriceCents).toBe(700);
-      expect(after.body.totals.subtotalCents).toBe(7200);
+      const repriced = await get(tab.id).expect(200);
+      expect(repriced.body.items[0].unitPriceCents).toBe(700);
+      expect(repriced.body.totals.subtotalCents).toBe(7200);
     });
 
     it('devolve os itens do lote na ordem do pedido', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const ids = descendingIds(3);
 
       const res = await addItems(tab.id, [
@@ -162,7 +182,7 @@ describe('Tab items (e2e)', () => {
     });
 
     it('lança lote com 50 itens, na ordem do pedido', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const ids = descendingIds(50);
 
       const res = await addItems(
@@ -178,8 +198,8 @@ describe('Tab items (e2e)', () => {
       expect(await testPrisma.tabItem.count()).toBe(50);
     });
 
-    it('lote novo vem depois dos itens já lançados, mesmo com o relógio atrasado', async () => {
-      const tab = await createTab({ number: 1 });
+    it('lote novo vem depois dos itens já lançados, mesmo se outro servidor tem o relógio adiantado', async () => {
+      const tab = await createTab(fx, { number: 1 });
       // Item lançado por um servidor com o relógio uma hora à frente.
       const ahead = await testPrisma.tabItem.create({
         data: {
@@ -194,16 +214,22 @@ describe('Tab items (e2e)', () => {
       });
       const ids = descendingIds(2);
 
+      const before = Date.now();
       const res = await addItems(tab.id, [
         { id: ids[0], productId: fx.a.products.steak, quantity: 1 },
         { id: ids[1], productId: fx.a.products.juice, quantity: 1 },
       ]).expect(201);
+      const after = Date.now();
 
       expect(itemIds(res.body)).toEqual([ahead.id, ...ids]);
+      // A ordem não depende do `createdAt`, que continua sendo o horário real.
+      for (const item of res.body.items.slice(1)) {
+        expectLaunchedBetween(item.createdAt, before, after);
+      }
     });
 
     it('422 PRODUCT_UNAVAILABLE lista os produtos inativos e de outro restaurante, sem lançar nada', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
 
       const res = await addItems(tab.id, [
         { productId: fx.a.products.coke, quantity: 1 },
@@ -223,7 +249,7 @@ describe('Tab items (e2e)', () => {
     });
 
     it('422 PRODUCT_UNAVAILABLE para produto inexistente', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const missing = uuidv7();
 
       const res = await addItems(tab.id, [
@@ -238,7 +264,7 @@ describe('Tab items (e2e)', () => {
     });
 
     it('retry com os mesmos ids não duplica', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const items = [
         { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 },
         { id: uuidv7(), productId: fx.a.products.steak, quantity: 1 },
@@ -252,7 +278,7 @@ describe('Tab items (e2e)', () => {
     });
 
     it('reenvio ignora os ids já lançados (sem alterá-los) e lança só os novos', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const sent = { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 };
       await addItems(tab.id, [sent]).expect(201);
       const added = {
@@ -273,17 +299,93 @@ describe('Tab items (e2e)', () => {
       expect(await testPrisma.tabItem.count()).toBe(2);
     });
 
+    it('reenvio depois de a comanda fechar devolve 201 com os mesmos itens', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const items = [
+        { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 },
+        { id: uuidv7(), productId: fx.a.products.steak, quantity: 1 },
+      ];
+      const first = await addItems(tab.id, items).expect(201);
+      await closeTab(tab.id);
+
+      const res = await addItems(tab.id, items).expect(201);
+
+      expect(res.body.status).toBe('CLOSED');
+      expect(res.body.items).toEqual(first.body.items);
+      expect(await testPrisma.tabItem.count()).toBe(2);
+    });
+
+    it('reenvio depois de o produto ser desativado devolve 201 sem duplicar', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const items = [
+        { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 },
+        { id: uuidv7(), productId: fx.a.products.steak, quantity: 1 },
+      ];
+      const first = await addItems(tab.id, items).expect(201);
+      await deactivate(fx.a.products.coke);
+
+      const res = await addItems(tab.id, items).expect(201);
+
+      expect(res.body).toEqual(first.body);
+      expect(await testPrisma.tabItem.count()).toBe(2);
+    });
+
+    it('reenvio parcial: só os itens novos precisam de produto disponível', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const sent = { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 };
+      await addItems(tab.id, [sent]).expect(201);
+      await deactivate(fx.a.products.coke);
+
+      const unavailable = await addItems(tab.id, [
+        sent,
+        { productId: fx.a.products.retired, quantity: 1 },
+      ]).expect(422);
+      expect(unavailable.body.productIds).toEqual([fx.a.products.retired]);
+
+      const added = {
+        id: uuidv7(),
+        productId: fx.a.products.juice,
+        quantity: 1,
+      };
+      const res = await addItems(tab.id, [sent, added]).expect(201);
+
+      expect(itemIds(res.body)).toEqual([sent.id, added.id]);
+      expect(await testPrisma.tabItem.count()).toBe(2);
+    });
+
+    it('reenvio parcial em comanda fechada: 409 TAB_NOT_OPEN', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const sent = { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 };
+      await addItems(tab.id, [sent]).expect(201);
+      await closeTab(tab.id);
+
+      const res = await addItems(tab.id, [
+        sent,
+        { productId: fx.a.products.juice, quantity: 1 },
+      ]).expect(409);
+
+      expect(res.body.code).toBe('TAB_NOT_OPEN');
+      expect(await testPrisma.tabItem.count()).toBe(1);
+    });
+
     it('retry simultâneo com os mesmos ids não duplica', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const items = [
         { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 },
         { id: uuidv7(), productId: fx.a.products.steak, quantity: 1 },
       ];
 
-      const results = await Promise.all([
-        addItems(tab.id, items),
-        addItems(tab.id, items),
-      ]);
+      // Com a comanda travada, as duas requisições passam pela busca do reenvio
+      // (nada lançado ainda) e ficam na fila da trava.
+      const holder = await holdTransaction((tx) =>
+        lockOpenTab(tx, fx.a.id, tab.id),
+      );
+      // `.then` dispara a requisição sem esperar a resposta.
+      const first = addItems(tab.id, items).then((res) => res);
+      const second = addItems(tab.id, items).then((res) => res);
+      await holder.waitUntilBlocking(2);
+      await holder.commit();
+      const results = await Promise.all([first, second]);
 
       expect(results.map((r) => r.status)).toEqual([201, 201]);
       expect(results[1].body).toEqual(results[0].body);
@@ -291,9 +393,9 @@ describe('Tab items (e2e)', () => {
     });
 
     it('409 ID_CONFLICT com id de item de outra comanda', async () => {
-      const tab = await createTab({ number: 1 });
-      const otherTab = await createTab({ number: 2 });
-      const tabB = await createTab({
+      const tab = await createTab(fx, { number: 1 });
+      const otherTab = await createTab(fx, { number: 2 });
+      const tabB = await createTab(fx, {
         restaurantId: fx.b.id,
         openedById: fx.b.admin.id,
         number: 1,
@@ -311,14 +413,20 @@ describe('Tab items (e2e)', () => {
       ).expect(201);
 
       for (const id of [idInA, idInB]) {
-        const res = await addItems(tab.id, [
-          { productId: fx.a.products.steak, quantity: 1 },
-          { id, productId: fx.a.products.coke, quantity: 1 },
-        ]).expect(409);
-        expect(res.body).toMatchObject({
-          statusCode: 409,
-          code: 'ID_CONFLICT',
-        });
+        // Lote misto e lote só com o id alheio (que não é reenvio nesta comanda).
+        for (const items of [
+          [
+            { productId: fx.a.products.steak, quantity: 1 },
+            { id, productId: fx.a.products.coke, quantity: 1 },
+          ],
+          [{ id, productId: fx.a.products.coke, quantity: 1 }],
+        ]) {
+          const res = await addItems(tab.id, items).expect(409);
+          expect(res.body).toMatchObject({
+            statusCode: 409,
+            code: 'ID_CONFLICT',
+          });
+        }
       }
       expect(await testPrisma.tabItem.count({ where: { tabId: tab.id } })).toBe(
         0,
@@ -326,8 +434,8 @@ describe('Tab items (e2e)', () => {
     });
 
     it('409 ID_CONFLICT quando outra comanda grava o mesmo id durante o lançamento', async () => {
-      const tab = await createTab({ number: 1 });
-      const otherTab = await createTab({ number: 2 });
+      const tab = await createTab(fx, { number: 1 });
+      const otherTab = await createTab(fx, { number: 2 });
       const id = uuidv7();
       const holder = await holdTransaction((tx) =>
         tx.tabItem.create({
@@ -359,12 +467,12 @@ describe('Tab items (e2e)', () => {
     });
 
     it('409 TAB_NOT_OPEN em comanda fechada ou cancelada', async () => {
-      const closed = await createTab({
+      const closed = await createTab(fx, {
         number: 1,
         status: 'CLOSED',
         closedAt: new Date(),
       });
-      const canceled = await createTab({
+      const canceled = await createTab(fx, {
         number: 2,
         status: 'CANCELED',
         closedAt: new Date(),
@@ -383,29 +491,38 @@ describe('Tab items (e2e)', () => {
     });
 
     it('404 TAB_NOT_FOUND para comanda de B ou inexistente', async () => {
-      const tabB = await createTab({
+      const tabB = await createTab(fx, {
         restaurantId: fx.b.id,
         openedById: fx.b.admin.id,
         number: 1,
       });
 
-      for (const [tabId, productId] of [
-        [tabB.id, fx.b.products.coke],
-        [uuidv7(), fx.a.products.coke],
-      ]) {
-        const res = await addItems(tabId, [{ productId, quantity: 1 }]).expect(
-          404,
-        );
+      const itemB = {
+        id: uuidv7(),
+        productId: fx.b.products.coke,
+        quantity: 1,
+      };
+      const tokenB = await loginAs(app, fx.b.admin.email);
+      await addItems(tabB.id, [itemB], tokenB).expect(201);
+
+      const cases: [string, object[]][] = [
+        [tabB.id, [{ productId: fx.b.products.coke, quantity: 1 }]],
+        // Reenvio com os ids da comanda de B não a revela.
+        [tabB.id, [itemB]],
+        [uuidv7(), [{ productId: fx.a.products.coke, quantity: 1 }]],
+      ];
+      for (const [tabId, items] of cases) {
+        const res = await addItems(tabId, items).expect(404);
         expect(res.body).toMatchObject({
           statusCode: 404,
           code: 'TAB_NOT_FOUND',
         });
       }
-      expect(await testPrisma.tabItem.count()).toBe(0);
+      expect(await testPrisma.tabItem.count()).toBe(1);
     });
 
     it('400 para quantity 0, lote vazio, lote com 51 itens e demais campos inválidos', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       const item = { productId: fx.a.products.coke, quantity: 1 };
       const repeated = uuidv7();
 

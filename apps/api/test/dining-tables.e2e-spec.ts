@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createTestApp, loginAs } from './support/app.js';
 import {
+  createTab,
   resetDb,
   seedFixture,
   testPrisma,
@@ -33,20 +34,6 @@ describe('GET /dining-tables (e2e)', () => {
       .get('/dining-tables')
       .set('Authorization', `Bearer ${token}`);
 
-  const createTab = (data: {
-    number: number;
-    diningTableId: string;
-    status?: 'OPEN' | 'CLOSED';
-    openedAt?: Date;
-  }) =>
-    testPrisma.tab.create({
-      data: {
-        restaurantId: fx.a.id,
-        openedById: fx.a.employee.id,
-        ...data,
-      },
-    });
-
   const addItem = (
     tabId: string,
     productId: string,
@@ -73,12 +60,12 @@ describe('GET /dining-tables (e2e)', () => {
   it('lista mesas ativas por número com ocupação', async () => {
     const older = new Date('2026-01-01T10:00:00.000Z');
     const newer = new Date('2026-01-01T11:00:00.000Z');
-    const tab1 = await createTab({
+    const tab1 = await createTab(fx, {
       number: 10,
       diningTableId: fx.a.tables.t1,
       openedAt: newer,
     });
-    const tab2 = await createTab({
+    const tab2 = await createTab(fx, {
       number: 11,
       diningTableId: fx.a.tables.t1,
       openedAt: older,
@@ -108,7 +95,7 @@ describe('GET /dining-tables (e2e)', () => {
   });
 
   it('comanda fechada não conta como ocupação', async () => {
-    const tab = await createTab({
+    const tab = await createTab(fx, {
       number: 10,
       diningTableId: fx.a.tables.t1,
       status: 'CLOSED',

@@ -31,8 +31,8 @@ export class TabItemsService {
   ) {}
 
   /**
-   * Lança o pedido (lote) na comanda aberta: tudo ou nada, numa transação.
-   * O preço é o do cardápio agora; itens com `id` já lançado nesta comanda são
+   * Lança o pedido (lote) na comanda aberta: tudo ou nada, numa transação, com
+   * o preço atual do cardápio. Itens com `id` já lançado nesta comanda são
    * ignorados (reenvio, D6).
    */
   async add(
@@ -40,16 +40,21 @@ export class TabItemsService {
     tabId: string,
     input: AddTabItemsRequest,
   ): Promise<TabDetail> {
+    if (await this.isReplay(user, tabId, input.items)) {
+      return this.tabsService.findOne(user, tabId);
+    }
+
     const { restaurantId } = user;
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockOpenTab(tx, restaurantId, tabId);
-        const priced = await this.priceItems(tx, restaurantId, input.items);
-        const items = await this.withoutReplays(tx, tabId, priced);
-        if (items.length === 0) return;
-        const start = await this.firstCreatedAt(tx, restaurantId, tabId);
+        const fresh = await this.withoutReplays(tx, tabId, input.items);
+        // Reenvio simultâneo: a outra requisição lançou tudo enquanto esta esperava a trava.
+        if (fresh.length === 0) return;
+        const items = await this.priceItems(tx, restaurantId, fresh);
+        // `seq` (a ordem de lançamento) segue a ordem das linhas do INSERT.
         await tx.tabItem.createMany({
-          data: items.map((item, index) => ({
+          data: items.map((item) => ({
             id: item.id,
             restaurantId,
             tabId,
@@ -58,7 +63,6 @@ export class TabItemsService {
             unitPriceCents: item.unitPriceCents,
             notes: item.notes,
             createdById: user.id,
-            createdAt: new Date(start + index),
           })),
         });
       });
@@ -70,6 +74,46 @@ export class TabItemsService {
       throw error;
     }
     return this.tabsService.findOne(user, tabId);
+  }
+
+  /**
+   * Reenvio puro: todos os itens têm `id` e todos já estão nesta comanda. Vale
+   * mesmo que, desde o envio original, a comanda tenha fechado ou um produto
+   * tenha saído do cardápio: o pedido já foi lançado.
+   */
+  private async isReplay(
+    user: AuthUser,
+    tabId: string,
+    items: NewTabItem[],
+  ): Promise<boolean> {
+    const ids = items.flatMap((item) => (item.id ? [item.id] : []));
+    if (ids.length < items.length) return false;
+    // Os ids do lote não se repetem (`addTabItemsRequestSchema`).
+    const launched = await this.prisma.tabItem.count({
+      where: { id: { in: ids }, tabId, restaurantId: user.restaurantId },
+    });
+    return launched === ids.length;
+  }
+
+  /**
+   * Tira do lote os itens já lançados nesta comanda (reenvio). Id de item de
+   * outra comanda: `ID_CONFLICT`. A busca não filtra por `restaurantId` porque o
+   * id é único no banco todo (e um id de outro restaurante também é conflito).
+   */
+  private async withoutReplays(
+    tx: Prisma.TransactionClient,
+    tabId: string,
+    items: NewTabItem[],
+  ): Promise<NewTabItem[]> {
+    const ids = items.flatMap((item) => (item.id ? [item.id] : []));
+    if (ids.length === 0) return items;
+    const existing = await tx.tabItem.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, tabId: true },
+    });
+    if (existing.some((item) => item.tabId !== tabId)) throw idConflictError();
+    const launched = new Set(existing.map((item) => item.id));
+    return items.filter((item) => !item.id || !launched.has(item.id));
   }
 
   /**
@@ -107,47 +151,5 @@ export class TabItemsService {
       );
     }
     return priced;
-  }
-
-  /**
-   * Tira do lote os itens já lançados nesta comanda (reenvio). Id de item de
-   * outra comanda: `ID_CONFLICT`. A busca não filtra por `restaurantId` porque o
-   * id é único no banco todo (e um id de outro restaurante também é conflito).
-   */
-  private async withoutReplays(
-    tx: Prisma.TransactionClient,
-    tabId: string,
-    items: PricedItem[],
-  ): Promise<PricedItem[]> {
-    const ids = items.flatMap((item) => (item.id ? [item.id] : []));
-    if (ids.length === 0) return items;
-    const existing = await tx.tabItem.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, tabId: true },
-    });
-    if (existing.some((item) => item.tabId !== tabId)) throw idConflictError();
-    const launched = new Set(existing.map((item) => item.id));
-    return items.filter((item) => !item.id || !launched.has(item.id));
-  }
-
-  /**
-   * `createdAt` (em ms) do primeiro item do lote. A ordem dos itens é por
-   * `createdAt` e depois `id`, mas o lote todo cairia no mesmo milissegundo e o
-   * `id` vindo do app é aleatório dentro dele. Por isso cada item ganha +1 ms, a
-   * partir de depois do último item da comanda: a ordem do pedido se mantém
-   * mesmo entre lotes seguidos ou com relógios diferentes entre servidores.
-   * Roda com a comanda travada, então o último item não muda até o commit.
-   */
-  private async firstCreatedAt(
-    tx: Prisma.TransactionClient,
-    restaurantId: string,
-    tabId: string,
-  ): Promise<number> {
-    const { _max } = await tx.tabItem.aggregate({
-      where: { tabId, restaurantId },
-      _max: { createdAt: true },
-    });
-    const afterLast = (_max.createdAt?.getTime() ?? 0) + 1;
-    return Math.max(Date.now(), afterLast);
   }
 }

@@ -1,6 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hashPassword } from '../../src/auth/password.js';
-import { PrismaClient } from '../../src/generated/prisma/client.js';
+import {
+  PrismaClient,
+  type Prisma,
+} from '../../src/generated/prisma/client.js';
 import { TEST_DATABASE_URL } from './test-database-url.js';
 
 export const PASSWORD = 'senha-de-teste';
@@ -126,4 +129,18 @@ export async function seedFixture(): Promise<Fixture> {
       products: { coke: cokeB.id },
     },
   };
+}
+
+/** Dados de `createTab`. Sem `restaurantId`/`openedById`: restaurante A, garçom A. */
+export type TabSeed = Omit<
+  Prisma.TabUncheckedCreateInput,
+  'restaurantId' | 'openedById'
+> &
+  Partial<Pick<Prisma.TabUncheckedCreateInput, 'restaurantId' | 'openedById'>>;
+
+/** Grava a comanda direto no banco (sem passar pela API). */
+export function createTab(fx: Fixture, data: TabSeed) {
+  return testPrisma.tab.create({
+    data: { restaurantId: fx.a.id, openedById: fx.a.employee.id, ...data },
+  });
 }

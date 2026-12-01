@@ -11,16 +11,31 @@ export async function backendPid(
   return pid;
 }
 
-/** Espera até alguma query ficar bloqueada por uma trava da conexão `pid`. */
-export async function waitUntilBlockedBy(pid: number): Promise<void> {
+/**
+ * Espera até `count` queries ficarem bloqueadas por uma trava da conexão `pid`,
+ * direta ou indiretamente: na fila de uma mesma linha, a segunda espera a
+ * primeira, que espera `pid`.
+ */
+export async function waitUntilBlockedBy(
+  pid: number,
+  count = 1,
+): Promise<void> {
   for (let i = 0; i < 100; i++) {
     const [{ blocked }] = await testPrisma.$queryRaw<{ blocked: number }[]>`
-      SELECT count(*)::int AS blocked FROM pg_stat_activity
-      WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`;
-    if (blocked > 0) return;
+      WITH RECURSIVE waiting(pid) AS (
+        SELECT pid FROM pg_stat_activity
+        WHERE ${pid}::int = ANY(pg_blocking_pids(pid))
+        UNION
+        SELECT a.pid FROM pg_stat_activity a
+        JOIN waiting w ON w.pid = ANY(pg_blocking_pids(a.pid))
+      )
+      SELECT count(*)::int AS blocked FROM waiting`;
+    if (blocked >= count) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  throw new Error(`Nenhuma query ficou esperando a conexão ${pid}`);
+  throw new Error(
+    `Menos de ${count} queries ficaram esperando a conexão ${pid}`,
+  );
 }
 
 /**
@@ -47,8 +62,8 @@ export async function holdTransaction(
   });
   await Promise.race([written, done]);
   return {
-    /** Espera a API ficar bloqueada esperando esta transação. */
-    waitUntilBlocking: () => waitUntilBlockedBy(pid),
+    /** Espera `count` requisições da API ficarem bloqueadas por esta transação. */
+    waitUntilBlocking: (count = 1) => waitUntilBlockedBy(pid, count),
     commit: async () => {
       release();
       await done;

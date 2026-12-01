@@ -46,5 +46,7 @@ export const errorResponseSchema = z
     code: z.enum(ERROR_CODES).optional(),
     message: z.union([z.string(), z.array(z.string())]),
     error: z.string(),
+    /** Só em `PRODUCT_UNAVAILABLE`: os produtos indisponíveis do pedido. */
+    productIds: z.array(z.uuid()).optional(),
   })
   .meta({ id: 'ErrorResponse' });

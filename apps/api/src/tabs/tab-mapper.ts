@@ -20,7 +20,8 @@ export const tabDetailInclude = {
   openedBy: { select: userRefSelect },
   closedBy: { select: userRefSelect },
   items: {
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    // Ordem de lançamento (o lote mantém a ordem do pedido).
+    orderBy: { seq: 'asc' },
     include: {
       product: { select: { name: true } },
       createdBy: { select: userRefSelect },

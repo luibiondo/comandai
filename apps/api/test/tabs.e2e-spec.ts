@@ -5,6 +5,7 @@ import { DomainError } from '../src/common/domain-error.js';
 import { lockOpenTab } from '../src/tabs/tab-lock.js';
 import { createTestApp, loginAs } from './support/app.js';
 import {
+  createTab,
   resetDb,
   seedFixture,
   testPrisma,
@@ -80,27 +81,6 @@ describe('Tabs (e2e)', () => {
     }
     return response;
   };
-
-  const createTab = (data: {
-    restaurantId?: string;
-    openedById?: string;
-    number: number;
-    id?: string;
-    status?: 'OPEN' | 'CLOSED' | 'CANCELED';
-    closedById?: string;
-    closedAt?: Date;
-    cancelReason?: string;
-    subtotalCents?: number;
-    serviceFeeCents?: number;
-    totalCents?: number;
-  }) =>
-    testPrisma.tab.create({
-      data: {
-        restaurantId: fx.a.id,
-        openedById: fx.a.employee.id,
-        ...data,
-      },
-    });
 
   const addItem = (
     tabId: string,
@@ -203,7 +183,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('número aberto em outro restaurante não conflita', async () => {
-      await createTab({
+      await createTab(fx, {
         restaurantId: fx.b.id,
         openedById: fx.b.admin.id,
         number: 5,
@@ -313,7 +293,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('409 ID_CONFLICT para id de comanda de outro restaurante', async () => {
-      const tabB = await createTab({
+      const tabB = await createTab(fx, {
         restaurantId: fx.b.id,
         openedById: fx.b.admin.id,
         number: 1,
@@ -450,7 +430,7 @@ describe('Tabs (e2e)', () => {
 
     it('comanda fechada usa os totais congelados', async () => {
       const closedAt = new Date('2026-12-01T13:00:00.000Z');
-      const tab = await createTab({
+      const tab = await createTab(fx, {
         number: 1,
         status: 'CLOSED',
         closedAt,
@@ -477,7 +457,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('comanda cancelada tem totais zerados', async () => {
-      const tab = await createTab({
+      const tab = await createTab(fx, {
         number: 1,
         status: 'CANCELED',
         closedAt: new Date(),
@@ -526,37 +506,30 @@ describe('Tabs (e2e)', () => {
         .get(`/tabs${query}`)
         .set('Authorization', `Bearer ${bearer}`);
 
-    const createTab = (data: {
+    /** As fechadas já vêm com os totais congelados. */
+    const createListedTab = (data: {
       restaurantId?: string;
       number: number;
       status?: 'OPEN' | 'CLOSED' | 'CANCELED';
       diningTableId?: string;
-    }) => {
-      const closed = data.status === 'CLOSED';
-      return testPrisma.tab.create({
-        data: {
-          id: uuidv7(),
-          restaurantId: data.restaurantId ?? fx.a.id,
-          number: data.number,
-          status: data.status ?? 'OPEN',
-          diningTableId: data.diningTableId,
-          openedById: fx.a.employee.id,
-          ...(closed && {
-            closedAt: new Date('2026-12-01T13:00:00.000Z'),
-            closedById: fx.a.admin.id,
-            subtotalCents: 1000,
-            serviceFeeCents: 100,
-            totalCents: 1100,
-          }),
-        },
+    }) =>
+      createTab(fx, {
+        id: uuidv7(),
+        ...data,
+        ...(data.status === 'CLOSED' && {
+          closedAt: new Date('2026-12-01T13:00:00.000Z'),
+          closedById: fx.a.admin.id,
+          subtotalCents: 1000,
+          serviceFeeCents: 100,
+          totalCents: 1100,
+        }),
       });
-    };
 
     it('padrão lista abertas por número, sem cursor', async () => {
-      await createTab({ number: 7 });
-      await createTab({ number: 1 });
-      await createTab({ number: 3 });
-      await createTab({ number: 2, status: 'CLOSED' });
+      await createListedTab({ number: 7 });
+      await createListedTab({ number: 1 });
+      await createListedTab({ number: 3 });
+      await createListedTab({ number: 2, status: 'CLOSED' });
 
       const res = await list('').expect(200);
 
@@ -567,9 +540,9 @@ describe('Tabs (e2e)', () => {
     });
 
     it('filtra por diningTableId e por number', async () => {
-      await createTab({ number: 1, diningTableId: fx.a.tables.t1 });
-      await createTab({ number: 2, diningTableId: fx.a.tables.t2 });
-      await createTab({ number: 3, diningTableId: fx.a.tables.t2 });
+      await createListedTab({ number: 1, diningTableId: fx.a.tables.t1 });
+      await createListedTab({ number: 2, diningTableId: fx.a.tables.t2 });
+      await createListedTab({ number: 3, diningTableId: fx.a.tables.t2 });
 
       const byTable = await list(`?diningTableId=${fx.a.tables.t2}`).expect(
         200,
@@ -599,10 +572,10 @@ describe('Tabs (e2e)', () => {
     it('histórico CLOSED pagina por cursor', async () => {
       const ids: string[] = [];
       for (const number of [1, 2, 3]) {
-        ids.push((await createTab({ number, status: 'CLOSED' })).id);
+        ids.push((await createListedTab({ number, status: 'CLOSED' })).id);
       }
-      await createTab({ number: 4, status: 'CANCELED' });
-      await createTab({ number: 5 });
+      await createListedTab({ number: 4, status: 'CANCELED' });
+      await createListedTab({ number: 5 });
       const newestFirst = [...ids].sort().reverse();
 
       const page1 = await list('?status=CLOSED&limit=2').expect(200);
@@ -626,8 +599,8 @@ describe('Tabs (e2e)', () => {
     });
 
     it('histórico CANCELED traz só canceladas, com totais zerados', async () => {
-      await createTab({ number: 1, status: 'CLOSED' });
-      const canceled = await createTab({ number: 2, status: 'CANCELED' });
+      await createListedTab({ number: 1, status: 'CLOSED' });
+      const canceled = await createListedTab({ number: 2, status: 'CANCELED' });
 
       const res = await list('?status=CANCELED').expect(200);
 
@@ -637,8 +610,12 @@ describe('Tabs (e2e)', () => {
     });
 
     it('não lista comandas de B', async () => {
-      await createTab({ restaurantId: fx.b.id, number: 1 });
-      await createTab({ restaurantId: fx.b.id, number: 2, status: 'CLOSED' });
+      await createListedTab({ restaurantId: fx.b.id, number: 1 });
+      await createListedTab({
+        restaurantId: fx.b.id,
+        number: 2,
+        status: 'CLOSED',
+      });
 
       const open = await list('').expect(200);
       expect(open.body.items).toEqual([]);
@@ -791,13 +768,13 @@ describe('Tabs (e2e)', () => {
     };
 
     it('passa em comanda aberta do restaurante', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       await expect(lock(fx.a.id, tab.id)).resolves.toBeUndefined();
     });
 
     it('TAB_NOT_OPEN para comanda fechada ou cancelada', async () => {
-      const closed = await createTab({ number: 1, status: 'CLOSED' });
-      const canceled = await createTab({ number: 2, status: 'CANCELED' });
+      const closed = await createTab(fx, { number: 1, status: 'CLOSED' });
+      const canceled = await createTab(fx, { number: 2, status: 'CANCELED' });
       expectDomainError(
         await errorOf(lock(fx.a.id, closed.id)),
         409,
@@ -811,7 +788,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('TAB_NOT_FOUND para comanda de outro restaurante ou inexistente', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       expectDomainError(
         await errorOf(lock(fx.b.id, tab.id)),
         404,
@@ -825,7 +802,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('segura a comanda até o fim da transação', async () => {
-      const tab = await createTab({ number: 1 });
+      const tab = await createTab(fx, { number: 1 });
       let secondSettled = false;
       let second: Promise<unknown> = Promise.resolve();
 

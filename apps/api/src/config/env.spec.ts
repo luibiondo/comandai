@@ -6,20 +6,23 @@ const base = {
 };
 
 describe('validateEnv', () => {
-  it('aplica os padrões e converte a duração do token para segundos', () => {
+  it('aplica os padrões e converte a validade dos tokens para segundos', () => {
     const env = validateEnv(base);
     expect(env.PORT).toBe(3001);
     expect(env.NODE_ENV).toBe('development');
-    expect(env.JWT_EXPIRES_IN).toBe(12 * 60 * 60);
+    expect(env.ACCESS_TOKEN_EXPIRES_IN).toBe(15 * 60);
+    expect(env.REFRESH_TOKEN_EXPIRES_IN).toBe(30 * 24 * 60 * 60);
   });
 
   it('aceita duração em minutos, horas e dias', () => {
-    expect(validateEnv({ ...base, JWT_EXPIRES_IN: '15m' }).JWT_EXPIRES_IN).toBe(
-      900,
-    );
-    expect(validateEnv({ ...base, JWT_EXPIRES_IN: '7d' }).JWT_EXPIRES_IN).toBe(
-      604800,
-    );
+    expect(
+      validateEnv({ ...base, ACCESS_TOKEN_EXPIRES_IN: '2h' })
+        .ACCESS_TOKEN_EXPIRES_IN,
+    ).toBe(7200);
+    expect(
+      validateEnv({ ...base, REFRESH_TOKEN_EXPIRES_IN: '7d' })
+        .REFRESH_TOKEN_EXPIRES_IN,
+    ).toBe(604800);
   });
 
   it('recusa JWT_SECRET curto', () => {
@@ -35,8 +38,8 @@ describe('validateEnv', () => {
   });
 
   it('recusa duração em formato inválido', () => {
-    expect(() => validateEnv({ ...base, JWT_EXPIRES_IN: '12 horas' })).toThrow(
-      /JWT_EXPIRES_IN/,
-    );
+    expect(() =>
+      validateEnv({ ...base, ACCESS_TOKEN_EXPIRES_IN: '12 horas' }),
+    ).toThrow(/ACCESS_TOKEN_EXPIRES_IN/);
   });
 });

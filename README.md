@@ -47,7 +47,9 @@ Outros scripts: `npm run build`, `npm run lint`, `npm test`, `npm run db:studio`
 ### API
 
 - Swagger UI em http://localhost:3001/docs e contrato OpenAPI em http://localhost:3001/docs/json (desligados com `NODE_ENV=production`).
-- Login: `POST /auth/login` devolve um `accessToken`; envie `Authorization: Bearer <token>` nas demais rotas.
+- Login: `POST /auth/login` devolve `accessToken` (15 min) e `refreshToken` (30 dias). Envie `Authorization: Bearer <accessToken>` nas demais rotas.
+- Quando o access token expirar, `POST /auth/refresh` com o `refreshToken` devolve um par novo, e o refresh token antigo deixa de valer (rotação). Faça um refresh por vez e guarde sempre o último token recebido.
+- `POST /auth/logout` com o `refreshToken` encerra a sessão.
 
 Para alterar o banco, edite `apps/api/prisma/schema.prisma` e rode `npm run db:migrate -- --name <descricao>`.
 

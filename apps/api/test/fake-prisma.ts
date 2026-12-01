@@ -22,12 +22,80 @@ function pick(user: FakeUser, select: Select) {
   ) as Partial<FakeUser>;
 }
 
+type FakeRefreshToken = {
+  id: string;
+  userId: string;
+  familyId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+};
+
+type TokenWhere = Partial<
+  Pick<FakeRefreshToken, 'id' | 'familyId' | 'usedAt' | 'revokedAt'>
+>;
+
+const matches = (token: FakeRefreshToken, where: TokenWhere) =>
+  Object.entries(where).every(
+    ([key, value]) => token[key as keyof FakeRefreshToken] === value,
+  );
+
 /** PrismaService em memória com só o que os testes de auth/users usam. */
 export function createFakePrisma() {
   const users = new Map<string, FakeUser>();
+  const refreshTokens = new Map<string, FakeRefreshToken>();
 
-  return {
+  const fake = {
     users,
+    refreshTokens,
+    // Sem transação de verdade: o callback recebe o próprio fake.
+    $transaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(fake),
+    refreshToken: {
+      findUnique: ({ where }: { where: { tokenHash: string } }) => {
+        const token = [...refreshTokens.values()].find(
+          (t) => t.tokenHash === where.tokenHash,
+        );
+        if (!token) return Promise.resolve(null);
+        const user = users.get(token.userId);
+        return Promise.resolve({
+          ...token,
+          user: { isActive: user?.isActive ?? false },
+        });
+      },
+      create: ({
+        data,
+      }: {
+        data: Pick<
+          FakeRefreshToken,
+          'userId' | 'familyId' | 'tokenHash' | 'expiresAt'
+        >;
+      }) => {
+        const token: FakeRefreshToken = {
+          id: randomUUID(),
+          usedAt: null,
+          revokedAt: null,
+          createdAt: new Date(),
+          ...data,
+        };
+        refreshTokens.set(token.id, token);
+        return Promise.resolve(token);
+      },
+      updateMany: ({
+        where,
+        data,
+      }: {
+        where: TokenWhere;
+        data: Partial<FakeRefreshToken>;
+      }) => {
+        const targets = [...refreshTokens.values()].filter((t) =>
+          matches(t, where),
+        );
+        targets.forEach((t) => Object.assign(t, data));
+        return Promise.resolve({ count: targets.length });
+      },
+    },
     addUser(
       data: Omit<FakeUser, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & {
         isActive?: boolean;
@@ -98,4 +166,6 @@ export function createFakePrisma() {
       },
     },
   };
+
+  return fake;
 }

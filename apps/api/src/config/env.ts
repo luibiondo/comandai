@@ -21,8 +21,10 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3001),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'precisa ter pelo menos 32 caracteres'),
-  /** Validade do token de acesso, em segundos depois da validação. Padrão: um turno (12h). */
-  JWT_EXPIRES_IN: duration.prefault('12h'),
+  /** Validade do access token (JWT), em segundos depois da validação. */
+  ACCESS_TOKEN_EXPIRES_IN: duration.prefault('15m'),
+  /** Validade do refresh token, em segundos. Renovada a cada troca (rotação). */
+  REFRESH_TOKEN_EXPIRES_IN: duration.prefault('30d'),
 });
 
 export type Env = z.infer<typeof envSchema>;

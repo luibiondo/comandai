@@ -18,7 +18,7 @@ import { normalizeEmail } from './password.js';
         secret: config.get('JWT_SECRET', { infer: true }),
         signOptions: {
           algorithm: 'HS256',
-          expiresIn: config.get('JWT_EXPIRES_IN', { infer: true }),
+          expiresIn: config.get('ACCESS_TOKEN_EXPIRES_IN', { infer: true }),
         },
         verifyOptions: { algorithms: ['HS256'] },
       }),

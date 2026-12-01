@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { hashPassword } from '../src/auth/password.js';
+import { hashRefreshToken } from '../src/auth/refresh-token.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupSwagger } from '../src/swagger.js';
 import { createFakePrisma } from './fake-prisma.js';
@@ -94,6 +95,116 @@ describe('Auth e usuários (e2e)', () => {
       await login('admin@a.com', 'errada').expect(429);
       // Outro e-mail do mesmo IP (ex.: outro garçom no Wi-Fi do restaurante) continua podendo entrar.
       await login('garcom@a.com').expect(200);
+    });
+  });
+
+  describe('POST /auth/refresh e /auth/logout', () => {
+    const refresh = (refreshToken: string) =>
+      request(app.getHttpServer()).post('/auth/refresh').send({ refreshToken });
+
+    it('login devolve refresh token e validade do access token', async () => {
+      const res = await login('garcom@a.com').expect(200);
+      expect(res.body.refreshToken).toEqual(expect.any(String));
+      expect(res.body.expiresIn).toEqual(expect.any(Number));
+      expect(prisma.refreshTokens.size).toBe(1);
+      // No banco fica só o hash, nunca o token.
+      const [stored] = [...prisma.refreshTokens.values()];
+      expect(stored.tokenHash).not.toBe(res.body.refreshToken);
+    });
+
+    it('troca o refresh token por um par novo, e o access token novo funciona', async () => {
+      const { body: first } = await login('garcom@a.com').expect(200);
+
+      const { body: second } = await refresh(first.refreshToken).expect(200);
+
+      expect(second.refreshToken).not.toBe(first.refreshToken);
+      expect(second.user).toBeUndefined();
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${second.accessToken}`)
+        .expect(200);
+      // O par novo também pode ser trocado.
+      await refresh(second.refreshToken).expect(200);
+    });
+
+    /** Simula o tempo passando: o token foi trocado há mais de 30s. */
+    const ageToken = (refreshToken: string) => {
+      const stored = [...prisma.refreshTokens.values()].find(
+        (t) => t.tokenHash === hashRefreshToken(refreshToken),
+      )!;
+      stored.usedAt = new Date(Date.now() - 60_000);
+    };
+
+    it('retry com o mesmo token logo depois (resposta perdida no Wi-Fi) funciona e não derruba a sessão', async () => {
+      const { body: first } = await login('garcom@a.com').expect(200);
+      const { body: lost } = await refresh(first.refreshToken).expect(200);
+
+      const { body: retry } = await refresh(first.refreshToken).expect(200);
+
+      expect(retry.refreshToken).not.toBe(lost.refreshToken);
+      await refresh(retry.refreshToken).expect(200);
+    });
+
+    it('refreshes simultâneos com o mesmo token não derrubam a sessão', async () => {
+      const { body } = await login('garcom@a.com').expect(200);
+      const results = await Promise.all(
+        [1, 2, 3].map(() => refresh(body.refreshToken)),
+      );
+      expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+      await refresh(results[0].body.refreshToken).expect(200);
+    });
+
+    it('reusar um refresh token trocado há mais de 30s revoga a sessão inteira', async () => {
+      const { body: first } = await login('garcom@a.com').expect(200);
+      const { body: second } = await refresh(first.refreshToken).expect(200);
+      ageToken(first.refreshToken);
+
+      // Alguém reapresenta o token antigo (ex.: token vazado).
+      await refresh(first.refreshToken).expect(401);
+
+      // O token legítimo mais recente também deixa de valer.
+      await refresh(second.refreshToken).expect(401);
+    });
+
+    it('reuso numa sessão não derruba outra sessão do mesmo usuário', async () => {
+      const { body: celular } = await login('garcom@a.com').expect(200);
+      const { body: tablet } = await login('garcom@a.com').expect(200);
+      await refresh(celular.refreshToken).expect(200);
+      ageToken(celular.refreshToken);
+      await refresh(celular.refreshToken).expect(401);
+
+      await refresh(tablet.refreshToken).expect(200);
+    });
+
+    it('logout revoga a sessão e responde 204 mesmo com token desconhecido', async () => {
+      const { body } = await login('garcom@a.com').expect(200);
+
+      await request(app.getHttpServer())
+        .post('/auth/logout')
+        .send({ refreshToken: body.refreshToken })
+        .expect(204);
+      await refresh(body.refreshToken).expect(401);
+
+      await request(app.getHttpServer())
+        .post('/auth/logout')
+        .send({ refreshToken: 'nao-existe' })
+        .expect(204);
+    });
+
+    it('recusa refresh de usuário desativado', async () => {
+      const { body } = await login('garcom@a.com').expect(200);
+      const garcom = [...prisma.users.values()].find(
+        (u) => u.email === 'garcom@a.com',
+      )!;
+      garcom.isActive = false;
+      await refresh(body.refreshToken).expect(401);
+    });
+
+    it('responde 400 sem refreshToken no corpo', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .send({})
+        .expect(400);
     });
   });
 
@@ -227,6 +338,12 @@ describe('Auth e usuários (e2e)', () => {
       });
       expect(doc.paths['/auth/login'].post.requestBody).toBeDefined();
       expect(doc.paths['/auth/login'].post.responses['200']).toBeDefined();
+      expect(doc.paths['/auth/refresh'].post.requestBody).toBeDefined();
+      expect(doc.paths['/auth/refresh'].post.responses['200']).toBeDefined();
+      expect(doc.paths['/auth/logout'].post.responses['204']).toBeDefined();
+      expect(Object.keys(doc.components.schemas)).toEqual(
+        expect.arrayContaining(['TokenResponse', 'RefreshTokenRequest']),
+      );
       expect(doc.paths['/users'].post.requestBody).toBeDefined();
       expect(doc.paths['/users'].get.security).toEqual([{ bearer: [] }]);
     });

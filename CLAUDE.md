@@ -42,7 +42,6 @@ Propostas ainda não confirmadas (tratar como sugestão, validar antes de adotar
 - Mobile: Riverpod + `dio` com client gerado do OpenAPI.
 - Tempo real: WebSocket (gateway do Nest) para o caixa ver pedidos entrando ao vivo.
 - Gerar clients TS e Dart a partir do OpenAPI (`/docs/json`).
-- Refresh token (hoje só há access token de 12h; ver seção 6).
 
 ## 4. Princípios de arquitetura (propostos)
 
@@ -61,7 +60,7 @@ comandai/
 │   └── mobile/    # Flutter (fora do workspace npm; só README por enquanto)
 ├── packages/      # código compartilhado (vazio por enquanto)
 ├── docker-compose.yml   # Postgres 17 (user/senha/db: comandai)
-├── .env.example         # DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, PORT=3001
+├── .env.example         # DATABASE_URL, JWT_SECRET, ACCESS/REFRESH_TOKEN_EXPIRES_IN, PORT=3001
 ├── package.json         # npm workspaces: apps/api, apps/web, packages/*
 ├── package-lock.json
 ├── .nvmrc               # Node 22
@@ -91,14 +90,17 @@ Feito:
   - `overrides` na raiz força `effect@^3.22.5` (vulnerabilidade alta no `effect` puxado pelo `@prisma/config`). Remover quando o Prisma atualizar a dependência.
 - Auth (JWT + papéis) e Swagger:
   - Escolhido `@nestjs/jwt` + guards próprios em vez dos pacotes novos `@nestjs/authentication`/`@nestjs/authorization` (0.1.x, recém-lançados). Reavaliar quando estabilizarem.
-  - Endpoints: `POST /auth/login` (público, limite de 5 tentativas/min por IP + e-mail), `GET /auth/me`, `GET /users` e `POST /users` (só `ADMIN`, sempre no restaurante de quem chama).
+  - Endpoints: `POST /auth/login` (público, limite de 5 tentativas/min por IP + e-mail), `POST /auth/refresh` e `POST /auth/logout` (públicos, recebem o refresh token), `GET /auth/me`, `GET /users` e `POST /users` (só `ADMIN`, sempre no restaurante de quem chama).
   - `JwtAuthGuard` global (rotas protegidas por padrão) recarrega o usuário do banco a cada requisição: desativar (`isActive=false`) ou mudar o papel vale na hora. `RolesGuard` global lê o `@Roles()`.
-  - Token: HS256, payload só com `sub` (id do usuário), validade `JWT_EXPIRES_IN` (padrão 12h). Sem refresh token por enquanto.
+  - Access token: JWT HS256, payload só com `sub` (id do usuário), validade `ACCESS_TOKEN_EXPIRES_IN` (padrão 15m).
+  - Refresh token: opaco (256 bits), guardado só como hash SHA-256 na tabela `refresh_tokens`, validade `REFRESH_TOKEN_EXPIRES_IN` (padrão 30d, renovada a cada troca). Cada login abre uma família (`familyId`) e cada troca gera um token novo (rotação).
+  - Reapresentar um refresh token já trocado: até 30s depois do primeiro uso é tratado como retry de rede ou requisição paralela e devolve par novo (Wi-Fi ruim, princípio 3). Depois disso é tratado como vazamento e a família inteira é revogada. `logout` revoga a família.
   - Senha: scrypt do `node:crypto` (`src/auth/password.ts`), parâmetros gravados no hash. Login devolve a mesma mensagem para e-mail inexistente, senha errada ou usuário inativo.
   - Env validado com Zod na subida (`src/config/env.ts`): a API não sobe sem `DATABASE_URL` ou com `JWT_SECRET` < 32 caracteres.
   - Swagger UI em `/docs`, JSON em `/docs/json` (desligado em `NODE_ENV=production`). Schemas Zod com `.meta({ id })` viram componentes nomeados no OpenAPI.
   - Seed de desenvolvimento (`npm run db:seed`): restaurante exemplo, `admin@comandai.dev` / `garcom@comandai.dev` (senha `comandai123`), 10 mesas e cardápio.
-  - Ainda não existe cadastro de restaurante (onboarding). Também falta editar/desativar usuário.
+  - Ainda não existe cadastro de restaurante (onboarding). Também falta editar/desativar usuário e limpar periodicamente os refresh tokens expirados/revogados.
+  - No Prisma 7, `migrate dev` não roda mais o `generate`: o script `db:migrate` tem um hook `postdb:migrate` que gera o client.
 
 ## 7. Próximos passos (em ordem)
 

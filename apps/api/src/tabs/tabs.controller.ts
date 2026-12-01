@@ -16,17 +16,21 @@ import {
   ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../common/domain-error.js';
 import { idParamSchema } from '../common/schemas.js';
+import { TabItemsService } from './tab-items.service.js';
 import {
+  addTabItemsRequestSchema,
   listTabsQuerySchema,
   openTabRequestSchema,
   tabDetailSchema,
   tabPageSchema,
   updateTabRequestSchema,
+  type AddTabItemsRequest,
   type ListTabsQuery,
   type OpenTabRequest,
   type UpdateTabRequest,
@@ -38,7 +42,10 @@ import { TabsService } from './tabs.service.js';
 @ApiUnauthorizedResponse({ standardSchema: errorResponseSchema })
 @Controller('tabs')
 export class TabsController {
-  constructor(private readonly tabsService: TabsService) {}
+  constructor(
+    private readonly tabsService: TabsService,
+    private readonly tabItemsService: TabItemsService,
+  ) {}
 
   @Post()
   @ApiCreatedResponse({
@@ -110,5 +117,34 @@ export class TabsController {
     @Body({ schema: updateTabRequestSchema }) body: UpdateTabRequest,
   ) {
     return this.tabsService.update(user, id, body);
+  }
+
+  @Post(':id/items')
+  @ApiCreatedResponse({
+    standardSchema: tabDetailSchema,
+    description:
+      'Pedido lançado (tudo ou nada), com o preço atual do cardápio. Itens com `id` já lançado nesta comanda são ignorados (reenvio).',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_FOUND`',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_OPEN`: a comanda não está aberta; `ID_CONFLICT`: o `id` de um item pertence a outra comanda',
+  })
+  @ApiUnprocessableEntityResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`PRODUCT_UNAVAILABLE`: produto inexistente ou inativo; o corpo traz `productIds` com todos os do pedido, e nada é lançado',
+  })
+  addItems(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: addTabItemsRequestSchema }) body: AddTabItemsRequest,
+  ) {
+    return this.tabItemsService.add(user, id, body);
   }
 }

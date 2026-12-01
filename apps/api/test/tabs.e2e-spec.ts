@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DomainError } from '../src/common/domain-error.js';
-import type { Prisma } from '../src/generated/prisma/client.js';
 import { lockOpenTab } from '../src/tabs/tab-lock.js';
 import { createTestApp, loginAs } from './support/app.js';
 import {
@@ -12,28 +11,13 @@ import {
   type Fixture,
 } from './support/db.js';
 import { uuidv7 } from './support/ids.js';
+import {
+  backendPid,
+  holdTransaction,
+  waitUntilBlockedBy,
+} from './support/locks.js';
 
 const ZERO_TOTALS = { subtotalCents: 0, serviceFeeCents: 0, totalCents: 0 };
-
-/** pid da conexão do Postgres que roda a transação `tx`. */
-async function backendPid(tx: Prisma.TransactionClient): Promise<number> {
-  const [{ pid }] = await tx.$queryRaw<
-    { pid: number }[]
-  >`SELECT pg_backend_pid() AS pid`;
-  return pid;
-}
-
-/** Espera até alguma query ficar bloqueada por uma trava da conexão `pid`. */
-async function waitUntilBlockedBy(pid: number): Promise<void> {
-  for (let i = 0; i < 100; i++) {
-    const [{ blocked }] = await testPrisma.$queryRaw<{ blocked: number }[]>`
-      SELECT count(*)::int AS blocked FROM pg_stat_activity
-      WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`;
-    if (blocked > 0) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  throw new Error(`Nenhuma query ficou esperando a conexão ${pid}`);
-}
 
 type HeldTab = {
   id?: string;
@@ -42,36 +26,9 @@ type HeldTab = {
   number: number;
 };
 
-/**
- * Grava a comanda numa transação que fica aberta (sem commit) até `commit()`:
- * simula outra requisição gravando ao mesmo tempo que a da API.
- */
-async function holdTab(data: HeldTab) {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let pid = 0;
-  let markInserted = () => {};
-  const inserted = new Promise<void>((resolve) => {
-    markInserted = resolve;
-  });
-  const done = testPrisma.$transaction(async (tx) => {
-    await tx.tab.create({ data });
-    pid = await backendPid(tx);
-    markInserted();
-    await released;
-  });
-  await Promise.race([inserted, done]);
-  return {
-    /** Espera a API ficar bloqueada esperando esta transação. */
-    waitUntilBlocking: () => waitUntilBlockedBy(pid),
-    commit: async () => {
-      release();
-      await done;
-    },
-  };
-}
+/** Grava a comanda numa transação que fica aberta até `commit()`. */
+const holdTab = (data: HeldTab) =>
+  holdTransaction((tx) => tx.tab.create({ data }));
 
 const ascending = (a: number, b: number) => a - b;
 

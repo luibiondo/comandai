@@ -38,6 +38,37 @@ export const updateTabRequestSchema = z
 
 export type UpdateTabRequest = z.infer<typeof updateTabRequestSchema>;
 
+export const newTabItemSchema = z
+  .object({
+    /** Gerado pelo app (UUID v7) para que reenviar o pedido não duplique o item. */
+    id: z.uuidv7().optional(),
+    productId: z.uuid(),
+    quantity: z.int().min(1).max(99),
+    notes: z.string().trim().min(1).max(140).optional(),
+  })
+  .meta({ id: 'NewTabItem' });
+
+export type NewTabItem = z.infer<typeof newTabItemSchema>;
+
+export const addTabItemsRequestSchema = z
+  .object({
+    /** O pedido, na ordem em que deve aparecer na comanda. */
+    items: z
+      .array(newTabItemSchema)
+      .min(1)
+      .max(50)
+      .refine(
+        (items) => {
+          const ids = items.flatMap((item) => (item.id ? [item.id] : []));
+          return new Set(ids).size === ids.length;
+        },
+        { message: 'Os itens do pedido não podem repetir o id' },
+      ),
+  })
+  .meta({ id: 'AddTabItemsRequest' });
+
+export type AddTabItemsRequest = z.infer<typeof addTabItemsRequestSchema>;
+
 export const tabItemSchema = z
   .object({
     id: z.uuid(),

@@ -34,13 +34,15 @@ Ideia central: no mesmo ambiente, **anotar pedidos e controlar as comandas**.
 | Web (admin) | **Next.js** (App Router) + TypeScript | decidido |
 | Mobile (garçom) | **Flutter** | decidido |
 | Banco | **PostgreSQL 17** | proposto, não contestado |
+| Auth | **JWT** (`@nestjs/jwt`) + guards próprios, papéis `ADMIN` / `EMPLOYEE` | decidido |
+| Contrato da API | **OpenAPI** (`@nestjs/swagger`) gerado a partir de schemas **Zod** | decidido |
 
 Propostas ainda não confirmadas (tratar como sugestão, validar antes de adotar):
 - Web: MUI + TanStack Query.
 - Mobile: Riverpod + `dio` com client gerado do OpenAPI.
 - Tempo real: WebSocket (gateway do Nest) para o caixa ver pedidos entrando ao vivo.
-- Contrato da API: Swagger/OpenAPI, gerando clients TS e Dart.
-- Auth: JWT com papéis `ADMIN` / `EMPLOYEE`.
+- Gerar clients TS e Dart a partir do OpenAPI (`/docs/json`).
+- Refresh token (hoje só há access token de 12h; ver seção 6).
 
 ## 4. Princípios de arquitetura (propostos)
 
@@ -59,14 +61,14 @@ comandai/
 │   └── mobile/    # Flutter (fora do workspace npm; só README por enquanto)
 ├── packages/      # código compartilhado (vazio por enquanto)
 ├── docker-compose.yml   # Postgres 17 (user/senha/db: comandai)
-├── .env.example         # DATABASE_URL, JWT_SECRET, PORT=3001
+├── .env.example         # DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, PORT=3001
 ├── package.json         # npm workspaces: apps/api, apps/web, packages/*
 ├── package-lock.json
 ├── .nvmrc               # Node 22
 └── README.md
 ```
 
-Scripts da raiz: `dev:api`, `dev:web`, `build`, `lint`, `test`, `db:up`, `db:down`.
+Scripts da raiz: `dev:api`, `dev:web`, `build`, `lint`, `test`, `db:up`, `db:down`, `db:migrate`, `db:seed`, `db:studio`.
 
 ## 6. Estado atual
 
@@ -87,12 +89,22 @@ Feito:
   - Decisões: IDs UUID v7 (permitem o mobile gerar IDs offline); dinheiro em centavos (`Int`); isolamento multi-tenant por `restaurantId` na camada de serviço; `TabItem.unitPriceCents` guarda o preço do momento do pedido; itens são cancelados (`canceledAt`), não apagados; e-mail de usuário único no sistema todo.
   - Constraints no banco: só uma comanda `OPEN` por número por restaurante (índice único parcial, preview `partialIndexes`), além de CHECKs de preço ≥ 0 e quantidade > 0, que existem só na migration.
   - `overrides` na raiz força `effect@^3.22.5` (vulnerabilidade alta no `effect` puxado pelo `@prisma/config`). Remover quando o Prisma atualizar a dependência.
+- Auth (JWT + papéis) e Swagger:
+  - Escolhido `@nestjs/jwt` + guards próprios em vez dos pacotes novos `@nestjs/authentication`/`@nestjs/authorization` (0.1.x, recém-lançados). Reavaliar quando estabilizarem.
+  - Endpoints: `POST /auth/login` (público, limite de 5 tentativas/min por IP + e-mail), `GET /auth/me`, `GET /users` e `POST /users` (só `ADMIN`, sempre no restaurante de quem chama).
+  - `JwtAuthGuard` global (rotas protegidas por padrão) recarrega o usuário do banco a cada requisição: desativar (`isActive=false`) ou mudar o papel vale na hora. `RolesGuard` global lê o `@Roles()`.
+  - Token: HS256, payload só com `sub` (id do usuário), validade `JWT_EXPIRES_IN` (padrão 12h). Sem refresh token por enquanto.
+  - Senha: scrypt do `node:crypto` (`src/auth/password.ts`), parâmetros gravados no hash. Login devolve a mesma mensagem para e-mail inexistente, senha errada ou usuário inativo.
+  - Env validado com Zod na subida (`src/config/env.ts`): a API não sobe sem `DATABASE_URL` ou com `JWT_SECRET` < 32 caracteres.
+  - Swagger UI em `/docs`, JSON em `/docs/json` (desligado em `NODE_ENV=production`). Schemas Zod com `.meta({ id })` viram componentes nomeados no OpenAPI.
+  - Seed de desenvolvimento (`npm run db:seed`): restaurante exemplo, `admin@comandai.dev` / `garcom@comandai.dev` (senha `comandai123`), 10 mesas e cardápio.
+  - Ainda não existe cadastro de restaurante (onboarding). Também falta editar/desativar usuário.
 
 ## 7. Próximos passos (em ordem)
 
 1. ~~Primeiro commit e push (`chore: estrutura inicial do monorepo`).~~ Feito.
 2. ~~Configurar Prisma em `apps/api` e **modelar o banco**: restaurante, usuário, mesa, comanda, item da comanda, produto (e categoria).~~ Feito.
-3. Auth (JWT + papéis) e Swagger/OpenAPI.
+3. ~~Auth (JWT + papéis) e Swagger/OpenAPI.~~ Feito.
 4. Gerar o projeto Flutter em `apps/mobile`.
 5. Definir MVP: fluxo abrir comanda → lançar itens → fechar comanda; CRUD de produtos no admin.
 
@@ -103,3 +115,8 @@ Feito:
 - Commits **em inglês**, curtos, no padrão convencional (`chore:`, `feat:`, `fix:`, `docs:`).
 - Sempre criar uma branch nova para cada funcionalidade e, após o push da branch, abrir PR para a `main`, pois ela é protegida.
 - **NUNCA** subir arquivos sensíveis como `.env` (usar `.env.example`). Manter o `.gitignore` cobrindo esses arquivos.
+- Padrões da API (`apps/api`):
+  - Toda rota exige login. Use `@Public()` para liberar e `@Roles([UserRole.ADMIN])` para restringir por papel. Pegue o usuário com `@CurrentUser()`.
+  - **Toda query de negócio filtra por `user.restaurantId`** (vindo do token, nunca do corpo da requisição).
+  - Entrada validada com Zod: `@Body({ schema: algumSchema })`. Resposta documentada com `@ApiOkResponse({ standardSchema: ... })`. Dê `.meta({ id: 'Nome' })` aos schemas para virarem componentes no OpenAPI.
+  - Nunca devolver `passwordHash`: use um `select` explícito.

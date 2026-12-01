@@ -698,6 +698,121 @@ describe('Tabs (e2e)', () => {
     });
   });
 
+  describe('PATCH /tabs/:id', () => {
+    const patch = (id: string, body: object, bearer = token) =>
+      request(app.getHttpServer())
+        .patch(`/tabs/${id}`)
+        .set('Authorization', `Bearer ${bearer}`)
+        .send(body);
+
+    it('transfere de mesa e muda o nome do cliente', async () => {
+      const opened = await open({
+        number: 3,
+        diningTableId: fx.a.tables.t1,
+      }).expect(201);
+
+      const res = await patch(opened.body.id, {
+        diningTableId: fx.a.tables.t2,
+        customerName: '  Maria  ',
+        number: 12,
+      }).expect(200);
+
+      expect(res.body).toMatchObject({
+        id: opened.body.id,
+        number: 12,
+        status: 'OPEN',
+        diningTable: { id: fx.a.tables.t2, number: 2 },
+        customerName: 'Maria',
+      });
+      expect(await get(opened.body.id).expect(200)).toHaveProperty(
+        'body.number',
+        12,
+      );
+    });
+
+    it('diningTableId null tira da mesa e customerName null limpa o nome', async () => {
+      const opened = await open({
+        number: 3,
+        diningTableId: fx.a.tables.t1,
+        customerName: 'João',
+      }).expect(201);
+
+      const res = await patch(opened.body.id, {
+        diningTableId: null,
+        customerName: null,
+      }).expect(200);
+
+      expect(res.body.diningTable).toBeNull();
+      expect(res.body.customerName).toBeNull();
+      expect(res.body.number).toBe(3);
+    });
+
+    it('409 TAB_NUMBER_IN_USE ao trocar para o número de outra comanda aberta', async () => {
+      await open({ number: 1 }).expect(201);
+      const second = await open({ number: 2 }).expect(201);
+
+      const res = await patch(second.body.id, { number: 1 }).expect(409);
+      expect(res.body.code).toBe('TAB_NUMBER_IN_USE');
+      // Manter o próprio número não é conflito.
+      await patch(second.body.id, { number: 2 }).expect(200);
+    });
+
+    it('409 TAB_NOT_OPEN em comanda fechada', async () => {
+      const opened = await open({ number: 1 }).expect(201);
+      await closeTab(opened.body.id);
+
+      const res = await patch(opened.body.id, { customerName: 'X' }).expect(
+        409,
+      );
+      expect(res.body.code).toBe('TAB_NOT_OPEN');
+    });
+
+    it('404 para mesa inexistente, inativa ou de outro restaurante', async () => {
+      const opened = await open({ number: 1 }).expect(201);
+      for (const diningTableId of [
+        fx.b.tables.t1,
+        fx.a.tables.inactive9,
+        uuidv7(),
+      ]) {
+        const res = await patch(opened.body.id, { diningTableId }).expect(404);
+        expect(res.body.code).toBe('DINING_TABLE_NOT_FOUND');
+      }
+    });
+
+    it('404 TAB_NOT_FOUND para comanda de outro restaurante ou inexistente', async () => {
+      const opened = await open({ number: 1 }).expect(201);
+      const tokenB = await loginAs(app, fx.b.admin.email);
+
+      const res = await patch(
+        opened.body.id,
+        { customerName: 'X' },
+        tokenB,
+      ).expect(404);
+      expect(res.body.code).toBe('TAB_NOT_FOUND');
+      await patch(uuidv7(), { customerName: 'X' }).expect(404);
+      expect(
+        (
+          await testPrisma.tab.findUniqueOrThrow({
+            where: { id: opened.body.id },
+          })
+        ).customerName,
+      ).toBeNull();
+    });
+
+    it('400 com corpo vazio, campos inválidos e id inválido; 401 sem token', async () => {
+      const opened = await open({ number: 1 }).expect(201);
+      await patch(opened.body.id, {}).expect(400);
+      await patch(opened.body.id, { number: 0 }).expect(400);
+      await patch(opened.body.id, { customerName: '   ' }).expect(400);
+      await patch(opened.body.id, { diningTableId: 'nao-e-uuid' }).expect(400);
+      await patch('nao-e-uuid', { number: 2 }).expect(400);
+      await request(app.getHttpServer())
+        .patch(`/tabs/${opened.body.id}`)
+        .send({ number: 2 })
+        .expect(401);
+    });
+  });
+
   describe('lockOpenTab', () => {
     const lock = (restaurantId: string, tabId: string) =>
       testPrisma.$transaction((tx) => lockOpenTab(tx, restaurantId, tabId));

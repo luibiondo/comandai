@@ -23,6 +23,21 @@ export const openTabRequestSchema = z
 
 export type OpenTabRequest = z.infer<typeof openTabRequestSchema>;
 
+export const updateTabRequestSchema = z
+  .object({
+    number: z.int().min(1).max(9999).optional(),
+    /** `null` tira a comanda da mesa. */
+    diningTableId: z.uuid().nullable().optional(),
+    /** `null` apaga o nome do cliente. */
+    customerName: z.string().trim().min(1).max(80).nullable().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Informe ao menos um campo para alterar',
+  })
+  .meta({ id: 'UpdateTabRequest' });
+
+export type UpdateTabRequest = z.infer<typeof updateTabRequestSchema>;
+
 export const tabItemSchema = z
   .object({
     id: z.uuid(),

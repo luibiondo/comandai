@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -18,8 +26,10 @@ import {
   openTabRequestSchema,
   tabDetailSchema,
   tabPageSchema,
+  updateTabRequestSchema,
   type ListTabsQuery,
   type OpenTabRequest,
+  type UpdateTabRequest,
 } from './tabs.schemas.js';
 import { TabsService } from './tabs.service.js';
 
@@ -79,5 +89,26 @@ export class TabsController {
     @Param('id', { schema: idParamSchema }) id: string,
   ) {
     return this.tabsService.findOne(user, id);
+  }
+
+  @Patch(':id')
+  @ApiOkResponse({ standardSchema: tabDetailSchema })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_FOUND`; `DINING_TABLE_NOT_FOUND`: mesa inexistente ou inativa',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_OPEN`: a comanda não está aberta; `TAB_NUMBER_IN_USE`: já há comanda aberta com o número',
+  })
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: updateTabRequestSchema }) body: UpdateTabRequest,
+  ) {
+    return this.tabsService.update(user, id, body);
   }
 }

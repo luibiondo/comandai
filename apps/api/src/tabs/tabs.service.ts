@@ -10,12 +10,14 @@ import {
   toTabDetail,
   toTabSummary,
 } from './tab-mapper.js';
+import { lockOpenTab } from './tab-lock.js';
 import { lowestFreeNumber } from './tab-numbers.js';
 import type {
   ListTabsQuery,
   OpenTabRequest,
   TabDetail,
   TabPage,
+  UpdateTabRequest,
 } from './tabs.schemas.js';
 
 /** Índice único parcial: um único número por restaurante entre as comandas OPEN. */
@@ -24,6 +26,13 @@ const TAB_PRIMARY_KEY = 'tabs_pkey';
 
 /** Novas tentativas ao escolher o número automaticamente (corrida com outra abertura). */
 const MAX_AUTO_NUMBER_RETRIES = 3;
+
+const numberInUseError = () =>
+  new DomainError(
+    HttpStatus.CONFLICT,
+    'TAB_NUMBER_IN_USE',
+    'Já existe uma comanda aberta com este número',
+  );
 
 @Injectable()
 export class TabsService {
@@ -113,14 +122,45 @@ export class TabsService {
         if (input.number === undefined && retries < MAX_AUTO_NUMBER_RETRIES) {
           continue;
         }
-        throw new DomainError(
-          HttpStatus.CONFLICT,
-          'TAB_NUMBER_IN_USE',
-          'Já existe uma comanda aberta com este número',
-        );
+        throw numberInUseError();
       }
       return this.findOne(user, id);
     }
+  }
+
+  /** Troca mesa, número e/ou nome do cliente de uma comanda aberta. */
+  async update(
+    user: AuthUser,
+    id: string,
+    input: UpdateTabRequest,
+  ): Promise<TabDetail> {
+    const { restaurantId } = user;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await lockOpenTab(tx, restaurantId, id);
+        if (input.diningTableId) {
+          await this.assertActiveDiningTable(
+            tx,
+            restaurantId,
+            input.diningTableId,
+          );
+        }
+        await tx.tab.update({
+          where: { id },
+          data: {
+            number: input.number,
+            diningTableId: input.diningTableId,
+            customerName: input.customerName,
+          },
+        });
+      });
+    } catch (error) {
+      if (uniqueViolationConstraint(error) === OPEN_NUMBER_INDEX) {
+        throw numberInUseError();
+      }
+      throw error;
+    }
+    return this.findOne(user, id);
   }
 
   /** Valida a mesa, escolhe o número e cria a comanda. Devolve o id. */

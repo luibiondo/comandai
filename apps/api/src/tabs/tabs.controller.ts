@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -14,8 +14,11 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../common/domain-error.js';
 import { idParamSchema } from '../common/schemas.js';
 import {
+  listTabsQuerySchema,
   openTabRequestSchema,
   tabDetailSchema,
+  tabPageSchema,
+  type ListTabsQuery,
   type OpenTabRequest,
 } from './tabs.schemas.js';
 import { TabsService } from './tabs.service.js';
@@ -48,6 +51,20 @@ export class TabsController {
     @Body({ schema: openTabRequestSchema }) body: OpenTabRequest,
   ) {
     return this.tabsService.open(user, body);
+  }
+
+  @Get()
+  @ApiOkResponse({
+    standardSchema: tabPageSchema,
+    description:
+      'Padrão (`OPEN`): todas as abertas, por número, `nextCursor` sempre nulo. `CLOSED`/`CANCELED`: histórico, mais recentes primeiro, paginado por `cursor`.',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query({ schema: listTabsQuerySchema }) query: ListTabsQuery,
+  ) {
+    return this.tabsService.list(user, query);
   }
 
   @Get(':id')

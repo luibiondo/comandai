@@ -563,6 +563,141 @@ describe('Tabs (e2e)', () => {
     });
   });
 
+  describe('GET /tabs', () => {
+    const list = (query: string, bearer = token) =>
+      request(app.getHttpServer())
+        .get(`/tabs${query}`)
+        .set('Authorization', `Bearer ${bearer}`);
+
+    const createTab = (data: {
+      restaurantId?: string;
+      number: number;
+      status?: 'OPEN' | 'CLOSED' | 'CANCELED';
+      diningTableId?: string;
+    }) => {
+      const closed = data.status === 'CLOSED';
+      return testPrisma.tab.create({
+        data: {
+          id: uuidv7(),
+          restaurantId: data.restaurantId ?? fx.a.id,
+          number: data.number,
+          status: data.status ?? 'OPEN',
+          diningTableId: data.diningTableId,
+          openedById: fx.a.employee.id,
+          ...(closed && {
+            closedAt: new Date('2026-12-01T13:00:00.000Z'),
+            closedById: fx.a.admin.id,
+            subtotalCents: 1000,
+            serviceFeeCents: 100,
+            totalCents: 1100,
+          }),
+        },
+      });
+    };
+
+    it('padrão lista abertas por número, sem cursor', async () => {
+      await createTab({ number: 7 });
+      await createTab({ number: 1 });
+      await createTab({ number: 3 });
+      await createTab({ number: 2, status: 'CLOSED' });
+
+      const res = await list('').expect(200);
+
+      expect(res.body.items.map((t: { number: number }) => t.number)).toEqual([
+        1, 3, 7,
+      ]);
+      expect(res.body.nextCursor).toBeNull();
+    });
+
+    it('filtra por diningTableId e por number', async () => {
+      await createTab({ number: 1, diningTableId: fx.a.tables.t1 });
+      await createTab({ number: 2, diningTableId: fx.a.tables.t2 });
+      await createTab({ number: 3, diningTableId: fx.a.tables.t2 });
+
+      const byTable = await list(`?diningTableId=${fx.a.tables.t2}`).expect(
+        200,
+      );
+      expect(
+        byTable.body.items.map((t: { number: number }) => t.number),
+      ).toEqual([2, 3]);
+
+      const byNumber = await list('?number=3').expect(200);
+      expect(byNumber.body.items).toHaveLength(1);
+      expect(byNumber.body.items[0].number).toBe(3);
+
+      const both = await list(
+        `?number=1&diningTableId=${fx.a.tables.t2}`,
+      ).expect(200);
+      expect(both.body.items).toEqual([]);
+
+      const otherRestaurantTable = await list(
+        `?diningTableId=${fx.b.tables.t1}`,
+      ).expect(200);
+      expect(otherRestaurantTable.body).toEqual({
+        items: [],
+        nextCursor: null,
+      });
+    });
+
+    it('histórico CLOSED pagina por cursor', async () => {
+      const ids: string[] = [];
+      for (const number of [1, 2, 3]) {
+        ids.push((await createTab({ number, status: 'CLOSED' })).id);
+      }
+      await createTab({ number: 4, status: 'CANCELED' });
+      await createTab({ number: 5 });
+      const newestFirst = [...ids].sort().reverse();
+
+      const page1 = await list('?status=CLOSED&limit=2').expect(200);
+      expect(page1.body.items.map((t: { id: string }) => t.id)).toEqual(
+        newestFirst.slice(0, 2),
+      );
+      expect(page1.body.nextCursor).toBe(newestFirst[1]);
+      expect(page1.body.items[0].totals).toEqual({
+        subtotalCents: 1000,
+        serviceFeeCents: 100,
+        totalCents: 1100,
+      });
+
+      const page2 = await list(
+        `?status=CLOSED&limit=2&cursor=${page1.body.nextCursor}`,
+      ).expect(200);
+      expect(page2.body.items.map((t: { id: string }) => t.id)).toEqual([
+        newestFirst[2],
+      ]);
+      expect(page2.body.nextCursor).toBeNull();
+    });
+
+    it('histórico CANCELED traz só canceladas, com totais zerados', async () => {
+      await createTab({ number: 1, status: 'CLOSED' });
+      const canceled = await createTab({ number: 2, status: 'CANCELED' });
+
+      const res = await list('?status=CANCELED').expect(200);
+
+      expect(res.body.items).toHaveLength(1);
+      expect(res.body.items[0].id).toBe(canceled.id);
+      expect(res.body.items[0].totals).toEqual(ZERO_TOTALS);
+    });
+
+    it('não lista comandas de B', async () => {
+      await createTab({ restaurantId: fx.b.id, number: 1 });
+      await createTab({ restaurantId: fx.b.id, number: 2, status: 'CLOSED' });
+
+      const open = await list('').expect(200);
+      expect(open.body.items).toEqual([]);
+      const closed = await list('?status=CLOSED').expect(200);
+      expect(closed.body.items).toEqual([]);
+    });
+
+    it('400 para limit fora de 1..100, cursor e status inválidos; 401 sem token', async () => {
+      await list('?limit=0').expect(400);
+      await list('?limit=101').expect(400);
+      await list('?status=INVALID').expect(400);
+      await list('?cursor=nao-e-uuid').expect(400);
+      await request(app.getHttpServer()).get('/tabs').expect(401);
+    });
+  });
+
   describe('lockOpenTab', () => {
     const lock = (restaurantId: string, tabId: string) =>
       testPrisma.$transaction((tx) => lockOpenTab(tx, restaurantId, tabId));

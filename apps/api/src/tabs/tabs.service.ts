@@ -4,9 +4,19 @@ import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { tabDetailInclude, toTabDetail } from './tab-mapper.js';
+import {
+  tabDetailInclude,
+  tabSummaryInclude,
+  toTabDetail,
+  toTabSummary,
+} from './tab-mapper.js';
 import { lowestFreeNumber } from './tab-numbers.js';
-import type { OpenTabRequest, TabDetail } from './tabs.schemas.js';
+import type {
+  ListTabsQuery,
+  OpenTabRequest,
+  TabDetail,
+  TabPage,
+} from './tabs.schemas.js';
 
 /** Índice único parcial: um único número por restaurante entre as comandas OPEN. */
 const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
@@ -18,6 +28,40 @@ const MAX_AUTO_NUMBER_RETRIES = 3;
 @Injectable()
 export class TabsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * OPEN: todas, por número, sem paginação. Histórico (CLOSED/CANCELED): por id
+   * decrescente (UUID v7: mais recentes primeiro), paginado por cursor.
+   */
+  async list(user: AuthUser, query: ListTabsQuery): Promise<TabPage> {
+    const { restaurantId } = user;
+    const isOpen = query.status === 'OPEN';
+    const where: Prisma.TabWhereInput = {
+      restaurantId,
+      status: query.status,
+      diningTableId: query.diningTableId,
+      number: query.number,
+      ...(!isOpen && query.cursor ? { id: { lt: query.cursor } } : {}),
+    };
+    const [restaurant, rows] = await Promise.all([
+      this.prisma.restaurant.findUniqueOrThrow({
+        where: { id: restaurantId },
+        select: { serviceFeePercent: true },
+      }),
+      this.prisma.tab.findMany({
+        where,
+        include: tabSummaryInclude,
+        orderBy: isOpen ? { number: 'asc' } : { id: 'desc' },
+        take: isOpen ? undefined : query.limit + 1,
+      }),
+    ]);
+    const page = isOpen ? rows : rows.slice(0, query.limit);
+    const hasMore = !isOpen && rows.length > query.limit;
+    return {
+      items: page.map((tab) => toTabSummary(tab, restaurant.serviceFeePercent)),
+      nextCursor: hasMore ? page[page.length - 1].id : null,
+    };
+  }
 
   async findOne(user: AuthUser, id: string): Promise<TabDetail> {
     const tab = await this.prisma.tab.findFirst({

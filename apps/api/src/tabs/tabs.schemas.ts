@@ -72,3 +72,27 @@ export const tabDetailSchema = tabSummarySchema
   .meta({ id: 'TabDetail' });
 
 export type TabDetail = z.infer<typeof tabDetailSchema>;
+
+export const listTabsQuerySchema = z
+  .object({
+    /** Padrão `OPEN`: todas as abertas, por número. Os demais são o histórico, paginado. */
+    status: z.enum(TabStatus).default('OPEN'),
+    diningTableId: z.uuid().optional(),
+    number: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    /** `id` do último item da página anterior (só no histórico). */
+    cursor: z.uuid().optional(),
+  })
+  .meta({ id: 'ListTabsQuery' });
+
+export type ListTabsQuery = z.infer<typeof listTabsQuerySchema>;
+
+export const tabPageSchema = z
+  .object({
+    items: z.array(tabSummarySchema),
+    /** `null` quando não há mais páginas (sempre `null` para `OPEN`). */
+    nextCursor: z.uuid().nullable(),
+  })
+  .meta({ id: 'TabPage' });
+
+export type TabPage = z.infer<typeof tabPageSchema>;

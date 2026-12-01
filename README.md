@@ -42,6 +42,8 @@ Logins criados pelo seed (senha `comandai123`, só para desenvolvimento):
 | `admin@comandai.dev` | `ADMIN` |
 | `garcom@comandai.dev` | `EMPLOYEE` |
 
+Os testes e2e (`npm run test:e2e -w apps/api`) usam Postgres de verdade: rode `npm run db:up` antes. O banco `comandai_test` é criado e migrado sozinho (ou defina `TEST_DATABASE_URL`).
+
 Outros scripts: `npm run build`, `npm run lint`, `npm test`, `npm run db:studio`, `npm run db:down`.
 
 ### API

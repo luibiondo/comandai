@@ -12,8 +12,8 @@ import type { OpenTabRequest, TabDetail } from './tabs.schemas.js';
 const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
 const TAB_PRIMARY_KEY = 'tabs_pkey';
 
-/** Tentativas ao escolher o número automaticamente (corrida com outra abertura). */
-const MAX_AUTO_NUMBER_ATTEMPTS = 3;
+/** Novas tentativas ao escolher o número automaticamente (corrida com outra abertura). */
+const MAX_AUTO_NUMBER_RETRIES = 3;
 
 @Injectable()
 export class TabsService {
@@ -44,7 +44,7 @@ export class TabsService {
       if (existing) return existing;
     }
 
-    for (let attempt = 1; ; attempt++) {
+    for (let retries = 0; ; retries++) {
       let id: string;
       try {
         id = await this.prisma.$transaction((tx) =>
@@ -66,7 +66,7 @@ export class TabsService {
         }
         if (constraint === TAB_PRIMARY_KEY) throw error;
         // Número automático disputado com outra abertura: escolhe de novo.
-        if (input.number === undefined && attempt < MAX_AUTO_NUMBER_ATTEMPTS) {
+        if (input.number === undefined && retries < MAX_AUTO_NUMBER_RETRIES) {
           continue;
         }
         throw new DomainError(

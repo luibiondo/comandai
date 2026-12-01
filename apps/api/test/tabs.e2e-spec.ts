@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DomainError } from '../src/common/domain-error.js';
+import type { Prisma } from '../src/generated/prisma/client.js';
 import { lockOpenTab } from '../src/tabs/tab-lock.js';
 import { createTestApp, loginAs } from './support/app.js';
 import {
@@ -10,19 +11,66 @@ import {
   testPrisma,
   type Fixture,
 } from './support/db.js';
+import { uuidv7 } from './support/ids.js';
 
 const ZERO_TOTALS = { subtotalCents: 0, serviceFeeCents: 0, totalCents: 0 };
 
-/** Espera até alguma conexão do banco de teste ficar parada esperando uma trava. */
-async function waitForLockWait(): Promise<void> {
+/** pid da conexão do Postgres que roda a transação `tx`. */
+async function backendPid(tx: Prisma.TransactionClient): Promise<number> {
+  const [{ pid }] = await tx.$queryRaw<
+    { pid: number }[]
+  >`SELECT pg_backend_pid() AS pid`;
+  return pid;
+}
+
+/** Espera até alguma query ficar bloqueada por uma trava da conexão `pid`. */
+async function waitUntilBlockedBy(pid: number): Promise<void> {
   for (let i = 0; i < 100; i++) {
-    const [{ waiting }] = await testPrisma.$queryRaw<{ waiting: number }[]>`
-      SELECT count(*)::int AS waiting FROM pg_stat_activity
-      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-    if (waiting > 0) return;
+    const [{ blocked }] = await testPrisma.$queryRaw<{ blocked: number }[]>`
+      SELECT count(*)::int AS blocked FROM pg_stat_activity
+      WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`;
+    if (blocked > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  throw new Error('Nenhuma query ficou esperando trava');
+  throw new Error(`Nenhuma query ficou esperando a conexão ${pid}`);
+}
+
+type HeldTab = {
+  id?: string;
+  restaurantId: string;
+  openedById: string;
+  number: number;
+};
+
+/**
+ * Grava a comanda numa transação que fica aberta (sem commit) até `commit()`:
+ * simula outra requisição gravando ao mesmo tempo que a da API.
+ */
+async function holdTab(data: HeldTab) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let pid = 0;
+  let markInserted = () => {};
+  const inserted = new Promise<void>((resolve) => {
+    markInserted = resolve;
+  });
+  const done = testPrisma.$transaction(async (tx) => {
+    await tx.tab.create({ data });
+    pid = await backendPid(tx);
+    markInserted();
+    await released;
+  });
+  await Promise.race([inserted, done]);
+  return {
+    /** Espera a API ficar bloqueada esperando esta transação. */
+    waitUntilBlocking: () => waitUntilBlockedBy(pid),
+    commit: async () => {
+      release();
+      await done;
+    },
+  };
 }
 
 const ascending = (a: number, b: number) => a - b;
@@ -59,22 +107,21 @@ describe('Tabs (e2e)', () => {
       .set('Authorization', `Bearer ${bearer}`);
 
   /**
-   * Faz o POST enquanto outra transação grava (sem commit) uma comanda com o
-   * mesmo id. O commit só sai quando o INSERT da API está bloqueado esperando
-   * por ela: força o caminho da violação da PK, depois da busca pelo id.
+   * Faz o POST enquanto outras transações gravam (sem commit) as comandas
+   * `held`. Cada commit só sai quando o INSERT da API está bloqueado esperando
+   * por aquela transação, então a API sempre recebe a violação de unicidade
+   * (P2002), depois de já ter passado pela busca pelo id e pela escolha do número.
    */
-  const openWhileInserting = async (
-    tab: { id: string; restaurantId: string; openedById: string },
-    body: object,
-  ) => {
-    let response: Promise<Awaited<ReturnType<typeof open>>> | undefined;
-    await testPrisma.$transaction(async (tx) => {
-      await tx.tab.create({ data: { ...tab, number: 1 } });
-      // `.then` dispara a requisição sem esperar a resposta.
-      response = open(body).then((res) => res);
-      await waitForLockWait();
-    });
-    return response!;
+  const openWhileHolding = async (held: HeldTab[], body: object) => {
+    const holders = [];
+    for (const data of held) holders.push(await holdTab(data));
+    // `.then` dispara a requisição sem esperar a resposta.
+    const response = open(body).then((res) => res);
+    for (const holder of holders) {
+      await holder.waitUntilBlocking();
+      await holder.commit();
+    }
+    return response;
   };
 
   const createTab = (data: {
@@ -211,7 +258,7 @@ describe('Tabs (e2e)', () => {
       for (const diningTableId of [
         fx.a.tables.inactive9,
         fx.b.tables.t1,
-        randomUUID(),
+        uuidv7(),
       ]) {
         const res = await open({ number: 4, diningTableId }).expect(404);
         expect(res.body).toMatchObject({
@@ -238,8 +285,14 @@ describe('Tabs (e2e)', () => {
       expect(await testPrisma.tab.count()).toBe(0);
     });
 
+    it('400 para id que não é UUID v7', async () => {
+      const res = await open({ id: randomUUID(), number: 1 }).expect(400);
+      expect(res.body.code).toBeUndefined();
+      expect(await testPrisma.tab.count()).toBe(0);
+    });
+
     it('retry com o mesmo id não duplica', async () => {
-      const id = randomUUID();
+      const id = uuidv7();
       const body = {
         id,
         number: 7,
@@ -261,7 +314,7 @@ describe('Tabs (e2e)', () => {
     });
 
     it('retry simultâneo com o mesmo id não duplica', async () => {
-      const id = randomUUID();
+      const id = uuidv7();
       const results = await Promise.all([open({ id }), open({ id })]);
 
       expect(results.map((r) => r.status)).toEqual([201, 201]);
@@ -270,9 +323,16 @@ describe('Tabs (e2e)', () => {
     });
 
     it('retry concorrente: o mesmo id gravado durante a abertura devolve a comanda', async () => {
-      const id = randomUUID();
-      const res = await openWhileInserting(
-        { id, restaurantId: fx.a.id, openedById: fx.a.employee.id },
+      const id = uuidv7();
+      const res = await openWhileHolding(
+        [
+          {
+            id,
+            restaurantId: fx.a.id,
+            openedById: fx.a.employee.id,
+            number: 1,
+          },
+        ],
         { id, customerName: 'Caio' },
       );
 
@@ -282,9 +342,9 @@ describe('Tabs (e2e)', () => {
     });
 
     it('409 ID_CONFLICT para id gravado em outro restaurante durante a abertura', async () => {
-      const id = randomUUID();
-      const res = await openWhileInserting(
-        { id, restaurantId: fx.b.id, openedById: fx.b.admin.id },
+      const id = uuidv7();
+      const res = await openWhileHolding(
+        [{ id, restaurantId: fx.b.id, openedById: fx.b.admin.id, number: 1 }],
         { id },
       );
 
@@ -331,6 +391,32 @@ describe('Tabs (e2e)', () => {
       expect(
         results.map((r) => r.body.number as number).sort(ascending),
       ).toEqual([1, 2, 3]);
+    });
+
+    it('sem número, se outra abertura grava o mesmo número, tenta de novo', async () => {
+      const res = await openWhileHolding(
+        [{ restaurantId: fx.a.id, openedById: fx.a.employee.id, number: 1 }],
+        {},
+      );
+
+      expect(res.status).toBe(201);
+      expect(res.body.number).toBe(2);
+      expect(await testPrisma.tab.count({ where: { status: 'OPEN' } })).toBe(2);
+    });
+
+    it('sem número, tenta de novo até 3 vezes', async () => {
+      // Cada tentativa perde a corrida para uma comanda: 1, 2 e 3. A quarta pega o 4.
+      const res = await openWhileHolding(
+        [1, 2, 3].map((number) => ({
+          restaurantId: fx.a.id,
+          openedById: fx.a.employee.id,
+          number,
+        })),
+        {},
+      );
+
+      expect(res.status).toBe(201);
+      expect(res.body.number).toBe(4);
     });
   });
 
@@ -462,7 +548,7 @@ describe('Tabs (e2e)', () => {
 
       for (const [id, bearer] of [
         [opened.body.id, tokenB],
-        [randomUUID(), token],
+        [uuidv7(), token],
       ] as const) {
         const res = await get(id, bearer).expect(404);
         expect(res.body).toMatchObject({
@@ -525,7 +611,7 @@ describe('Tabs (e2e)', () => {
         'TAB_NOT_FOUND',
       );
       expectDomainError(
-        await errorOf(lock(fx.a.id, randomUUID())),
+        await errorOf(lock(fx.a.id, uuidv7())),
         404,
         'TAB_NOT_FOUND',
       );
@@ -538,11 +624,12 @@ describe('Tabs (e2e)', () => {
 
       await testPrisma.$transaction(async (tx) => {
         await lockOpenTab(tx, fx.a.id, tab.id);
+        const pid = await backendPid(tx);
         second = errorOf(lock(fx.a.id, tab.id)).finally(() => {
           secondSettled = true;
         });
         // A segunda trava espera a primeira transação terminar.
-        await waitForLockWait();
+        await waitUntilBlockedBy(pid);
         expect(secondSettled).toBe(false);
         await tx.tab.update({
           where: { id: tab.id },

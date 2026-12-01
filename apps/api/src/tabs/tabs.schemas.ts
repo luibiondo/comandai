@@ -13,7 +13,7 @@ export const tabTotalsSchema = z
 export const openTabRequestSchema = z
   .object({
     /** Gerado pelo app (UUID v7) para que reenviar a requisição não duplique a comanda. */
-    id: z.uuid().optional(),
+    id: z.uuidv7().optional(),
     /** Sem número, o servidor usa o menor livre entre as comandas abertas. */
     number: z.int().min(1).max(9999).optional(),
     diningTableId: z.uuid().optional(),

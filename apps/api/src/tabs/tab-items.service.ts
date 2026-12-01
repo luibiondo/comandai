@@ -3,14 +3,19 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { lockOpenTab } from './tab-lock.js';
 import type {
   AddTabItemsRequest,
+  CancelRequest,
   NewTabItem,
   TabDetail,
 } from './tabs.schemas.js';
 import { TabsService } from './tabs.service.js';
+
+/** Até aqui o garçom cancela qualquer item; depois, só o ADMIN (D2). */
+export const ITEM_CANCEL_WINDOW_MS = 5 * 60_000;
 
 const ITEM_PRIMARY_KEY = 'tab_items_pkey';
 
@@ -73,6 +78,54 @@ export class TabItemsService {
       }
       throw error;
     }
+    return this.tabsService.findOne(user, tabId);
+  }
+
+  /**
+   * Cancela um item da comanda aberta, com motivo. Já cancelado: devolve o
+   * estado atual sem mudar motivo nem autor. Garçom só cancela até 5 min depois
+   * do lançamento (D2).
+   */
+  async cancel(
+    user: AuthUser,
+    tabId: string,
+    itemId: string,
+    input: CancelRequest,
+  ): Promise<TabDetail> {
+    const { restaurantId } = user;
+    await this.prisma.$transaction(async (tx) => {
+      await lockOpenTab(tx, restaurantId, tabId);
+      const item = await tx.tabItem.findFirst({
+        where: { id: itemId, tabId, restaurantId },
+        select: { createdAt: true, canceledAt: true },
+      });
+      if (!item) {
+        throw new DomainError(
+          HttpStatus.NOT_FOUND,
+          'ITEM_NOT_FOUND',
+          'Item não encontrado nesta comanda',
+        );
+      }
+      if (item.canceledAt) return;
+      if (
+        user.role === UserRole.EMPLOYEE &&
+        Date.now() - item.createdAt.getTime() > ITEM_CANCEL_WINDOW_MS
+      ) {
+        throw new DomainError(
+          HttpStatus.FORBIDDEN,
+          'CANCEL_WINDOW_EXPIRED',
+          'Este item foi lançado há mais de 5 minutos; peça a um administrador para cancelar',
+        );
+      }
+      await tx.tabItem.update({
+        where: { id: itemId },
+        data: {
+          canceledAt: new Date(),
+          canceledById: user.id,
+          cancelReason: input.reason,
+        },
+      });
+    });
     return this.tabsService.findOne(user, tabId);
   }
 

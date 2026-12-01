@@ -551,4 +551,169 @@ describe('Tab items (e2e)', () => {
       expect(await testPrisma.tabItem.count()).toBe(0);
     });
   });
+
+  describe('POST /tabs/:id/items/:itemId/cancel', () => {
+    const cancel = (
+      tabId: string,
+      itemId: string,
+      body: object = { reason: 'Cliente desistiu' },
+      bearer = token,
+    ) =>
+      request(app.getHttpServer())
+        .post(`/tabs/${tabId}/items/${itemId}/cancel`)
+        .set('Authorization', `Bearer ${bearer}`)
+        .send(body);
+
+    /** Comanda com uma Coca (700) e um bife (5800); devolve os ids. */
+    const launch = async (number = 1) => {
+      const tab = await createTab(fx, { number });
+      const res = await addItems(tab.id, [
+        { productId: fx.a.products.coke, quantity: 1 },
+        { productId: fx.a.products.steak, quantity: 1 },
+      ]).expect(201);
+      return {
+        tabId: tab.id,
+        cokeId: res.body.items[0].id as string,
+        steakId: res.body.items[1].id as string,
+      };
+    };
+
+    const age = (itemId: string, ms: number) =>
+      testPrisma.tabItem.update({
+        where: { id: itemId },
+        data: { createdAt: new Date(Date.now() - ms) },
+      });
+
+    it('exige login', async () => {
+      const { tabId, cokeId } = await launch();
+      await request(app.getHttpServer())
+        .post(`/tabs/${tabId}/items/${cokeId}/cancel`)
+        .send({ reason: 'Cliente desistiu' })
+        .expect(401);
+    });
+
+    it('garçom cancela item recente com motivo', async () => {
+      const { tabId, steakId } = await launch();
+
+      const res = await cancel(tabId, steakId, {
+        reason: '  Veio errado  ',
+      }).expect(200);
+
+      const item = res.body.items.find((i: { id: string }) => i.id === steakId);
+      expect(item).toMatchObject({
+        canceledAt: expect.any(String),
+        canceledBy: { id: fx.a.employee.id, name: 'Garçom A' },
+        cancelReason: 'Veio errado',
+      });
+      expect(res.body.activeItemCount).toBe(1);
+      expect(res.body.totals.subtotalCents).toBe(700);
+    });
+
+    it('garçom recebe 403 CANCEL_WINDOW_EXPIRED depois de 5 min; ADMIN cancela', async () => {
+      const { tabId, steakId } = await launch();
+      await age(steakId, 5 * 60_000 + 1000);
+
+      const denied = await cancel(tabId, steakId).expect(403);
+      expect(denied.body.code).toBe('CANCEL_WINDOW_EXPIRED');
+      expect(
+        (await testPrisma.tabItem.findUniqueOrThrow({ where: { id: steakId } }))
+          .canceledAt,
+      ).toBeNull();
+
+      const adminToken = await loginAs(app, fx.a.admin.email);
+      const res = await cancel(
+        tabId,
+        steakId,
+        { reason: 'Autorizado' },
+        adminToken,
+      ).expect(200);
+      expect(
+        res.body.items.find((i: { id: string }) => i.id === steakId),
+      ).toMatchObject({
+        canceledBy: { id: fx.a.admin.id },
+        cancelReason: 'Autorizado',
+      });
+    });
+
+    it('cancelar de novo devolve 200 sem trocar motivo nem autor', async () => {
+      const { tabId, cokeId } = await launch();
+      const first = await cancel(tabId, cokeId, { reason: 'Primeiro' }).expect(
+        200,
+      );
+      const adminToken = await loginAs(app, fx.a.admin.email);
+
+      const second = await cancel(
+        tabId,
+        cokeId,
+        { reason: 'Segundo' },
+        adminToken,
+      ).expect(200);
+
+      expect(second.body).toEqual(first.body);
+      const item = second.body.items.find(
+        (i: { id: string }) => i.id === cokeId,
+      );
+      expect(item.cancelReason).toBe('Primeiro');
+      expect(item.canceledBy.id).toBe(fx.a.employee.id);
+    });
+
+    it('item já cancelado fora da janela continua 200 para o garçom', async () => {
+      const { tabId, cokeId } = await launch();
+      await cancel(tabId, cokeId).expect(200);
+      await age(cokeId, 10 * 60_000);
+      await cancel(tabId, cokeId).expect(200);
+    });
+
+    it('404 ITEM_NOT_FOUND para item de outra comanda ou inexistente', async () => {
+      const one = await launch(1);
+      const two = await launch(2);
+
+      const other = await cancel(one.tabId, two.cokeId).expect(404);
+      expect(other.body.code).toBe('ITEM_NOT_FOUND');
+      const missing = await cancel(one.tabId, uuidv7()).expect(404);
+      expect(missing.body.code).toBe('ITEM_NOT_FOUND');
+      expect(
+        await testPrisma.tabItem.count({
+          where: { canceledAt: { not: null } },
+        }),
+      ).toBe(0);
+    });
+
+    it('404 TAB_NOT_FOUND para comanda de outro restaurante', async () => {
+      const { tabId, cokeId } = await launch();
+      const tokenB = await loginAs(app, fx.b.admin.email);
+      const res = await cancel(
+        tabId,
+        cokeId,
+        { reason: 'Cliente desistiu' },
+        tokenB,
+      ).expect(404);
+      expect(res.body.code).toBe('TAB_NOT_FOUND');
+    });
+
+    it('409 TAB_NOT_OPEN em comanda fechada', async () => {
+      const { tabId, cokeId } = await launch();
+      await closeTab(tabId);
+      const res = await cancel(tabId, cokeId).expect(409);
+      expect(res.body.code).toBe('TAB_NOT_OPEN');
+    });
+
+    it('400 sem reason, curto, longo ou id inválido', async () => {
+      const { tabId, cokeId } = await launch();
+      for (const body of [
+        {},
+        { reason: '' },
+        { reason: '  ab  ' },
+        { reason: 'x'.repeat(201) },
+      ]) {
+        await cancel(tabId, cokeId, body).expect(400);
+      }
+      await cancel(tabId, 'nao-e-uuid').expect(400);
+      expect(
+        await testPrisma.tabItem.count({
+          where: { canceledAt: { not: null } },
+        }),
+      ).toBe(0);
+    });
+  });
 });

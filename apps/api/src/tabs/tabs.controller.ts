@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -12,6 +14,7 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
@@ -25,12 +28,14 @@ import { idParamSchema } from '../common/schemas.js';
 import { TabItemsService } from './tab-items.service.js';
 import {
   addTabItemsRequestSchema,
+  cancelRequestSchema,
   listTabsQuerySchema,
   openTabRequestSchema,
   tabDetailSchema,
   tabPageSchema,
   updateTabRequestSchema,
   type AddTabItemsRequest,
+  type CancelRequest,
   type ListTabsQuery,
   type OpenTabRequest,
   type UpdateTabRequest,
@@ -146,5 +151,36 @@ export class TabsController {
     @Body({ schema: addTabItemsRequestSchema }) body: AddTabItemsRequest,
   ) {
     return this.tabItemsService.add(user, id, body);
+  }
+
+  @Post(':id/items/:itemId/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    standardSchema: tabDetailSchema,
+    description:
+      'Item cancelado. Item já cancelado devolve a comanda sem mudar motivo nem autor.',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiForbiddenResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`CANCEL_WINDOW_EXPIRED`: garçom só cancela até 5 minutos depois do lançamento',
+  })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_FOUND`; `ITEM_NOT_FOUND`: o item não é desta comanda',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_OPEN`: a comanda não está aberta',
+  })
+  cancelItem(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Param('itemId', { schema: idParamSchema }) itemId: string,
+    @Body({ schema: cancelRequestSchema }) body: CancelRequest,
+  ) {
+    return this.tabItemsService.cancel(user, id, itemId, body);
   }
 }

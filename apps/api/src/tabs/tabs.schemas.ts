@@ -69,6 +69,15 @@ export const addTabItemsRequestSchema = z
 
 export type AddTabItemsRequest = z.infer<typeof addTabItemsRequestSchema>;
 
+export const cancelRequestSchema = z
+  .object({
+    /** Motivo obrigatório (antifraude); fica gravado no item ou na comanda. */
+    reason: z.string().trim().min(3).max(200),
+  })
+  .meta({ id: 'CancelRequest' });
+
+export type CancelRequest = z.infer<typeof cancelRequestSchema>;
+
 export const tabItemSchema = z
   .object({
     id: z.uuid(),

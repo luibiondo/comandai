@@ -12,9 +12,7 @@ import {
 } from './tab-mapper.js';
 import { lockOpenTab } from './tab-lock.js';
 import { lowestFreeNumber } from './tab-numbers.js';
-import { computeTotals, subtotalCents } from './tab-totals.js';
 import type {
-  CloseTabRequest,
   ListTabsQuery,
   OpenTabRequest,
   TabDetail,
@@ -165,78 +163,6 @@ export class TabsService {
     return this.findOne(user, id);
   }
 
-  /**
-   * Fecha a comanda e congela os totais (D4): depois disso, nem a taxa do
-   * restaurante nem os itens mudam o valor. Já fechada: devolve o estado atual
-   * sem recalcular (reenvio, A.2).
-   */
-  async close(
-    user: AuthUser,
-    id: string,
-    input: CloseTabRequest,
-  ): Promise<TabDetail> {
-    const { restaurantId } = user;
-    if (await this.isClosed(restaurantId, id)) return this.findOne(user, id);
-
-    try {
-      await this.freeze(user, id, input);
-    } catch (error) {
-      // Fechamento simultâneo: o outro fechou enquanto este esperava a trava.
-      if (
-        error instanceof DomainError &&
-        error.code === 'TAB_NOT_OPEN' &&
-        (await this.isClosed(restaurantId, id))
-      ) {
-        return this.findOne(user, id);
-      }
-      throw error;
-    }
-    return this.findOne(user, id);
-  }
-
-  /** Trava a comanda aberta, calcula e grava os totais congelados. */
-  private async freeze(
-    user: AuthUser,
-    id: string,
-    input: CloseTabRequest,
-  ): Promise<void> {
-    const { restaurantId } = user;
-    await this.prisma.$transaction(async (tx) => {
-      // Lançamentos e cancelamentos de item pegam a mesma trava: os itens lidos
-      // abaixo incluem tudo o que foi gravado antes, e nada entra depois.
-      await lockOpenTab(tx, restaurantId, id);
-      const items = await tx.tabItem.findMany({
-        where: { tabId: id, restaurantId, canceledAt: null },
-        select: { quantity: true, unitPriceCents: true, canceledAt: true },
-      });
-      if (items.length === 0) {
-        throw new DomainError(
-          HttpStatus.CONFLICT,
-          'TAB_EMPTY',
-          'A comanda não tem itens ativos; cancele a comanda em vez de fechar',
-        );
-      }
-      const { serviceFeePercent } = await tx.restaurant.findUniqueOrThrow({
-        where: { id: restaurantId },
-        select: { serviceFeePercent: true },
-      });
-      const totals = computeTotals(
-        subtotalCents(items),
-        serviceFeePercent,
-        input.includeServiceFee,
-      );
-      await tx.tab.update({
-        where: { id, restaurantId },
-        data: {
-          status: 'CLOSED',
-          closedAt: new Date(),
-          closedById: user.id,
-          ...totals,
-        },
-      });
-    });
-  }
-
   /** Valida a mesa, escolhe o número e cria a comanda. Devolve o id. */
   private async insert(
     tx: Prisma.TransactionClient,
@@ -261,14 +187,6 @@ export class TabsService {
       select: { id: true },
     });
     return tab.id;
-  }
-
-  private async isClosed(restaurantId: string, id: string): Promise<boolean> {
-    const tab = await this.prisma.tab.findFirst({
-      where: { id, restaurantId },
-      select: { status: true },
-    });
-    return tab?.status === 'CLOSED';
   }
 
   private async assertActiveDiningTable(

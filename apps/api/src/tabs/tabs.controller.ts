@@ -26,6 +26,7 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../common/domain-error.js';
 import { idParamSchema } from '../common/schemas.js';
+import { TabClosingService } from './tab-closing.service.js';
 import { TabItemsService } from './tab-items.service.js';
 import {
   addTabItemsRequestSchema,
@@ -53,6 +54,7 @@ export class TabsController {
   constructor(
     private readonly tabsService: TabsService,
     private readonly tabItemsService: TabItemsService,
+    private readonly tabClosingService: TabClosingService,
   ) {}
 
   @Post()
@@ -210,6 +212,35 @@ export class TabsController {
     @Param('id', { schema: idParamSchema }) id: string,
     @Body({ schema: closeTabRequestSchema }) body: CloseTabRequest,
   ) {
-    return this.tabsService.close(user, id, body);
+    return this.tabClosingService.close(user, id, body);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    standardSchema: tabDetailSchema,
+    description:
+      'Comanda cancelada, com totais zerados. Comanda já cancelada devolve o estado atual sem mudar motivo nem autor.',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiForbiddenResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_HAS_ITEMS`: garçom só cancela comanda sem itens ativos (o ADMIN sempre pode)',
+  })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_FOUND`',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_OPEN`: a comanda já foi fechada',
+  })
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: cancelRequestSchema }) body: CancelRequest,
+  ) {
+    return this.tabClosingService.cancel(user, id, body);
   }
 }

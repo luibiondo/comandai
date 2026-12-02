@@ -400,4 +400,172 @@ describe('Tab closing (e2e)', () => {
       expect(results[1].body).toEqual(results[0].body);
     });
   });
+
+  describe('POST /tabs/:id/cancel', () => {
+    const cancel = (
+      tabId: string,
+      body: object = { reason: 'Cliente foi embora' },
+      bearer = token,
+    ) =>
+      request(app.getHttpServer())
+        .post(`/tabs/${tabId}/cancel`)
+        .set('Authorization', `Bearer ${bearer}`)
+        .send(body);
+
+    it('exige login', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      await request(app.getHttpServer())
+        .post(`/tabs/${tab.id}/cancel`)
+        .send({ reason: 'Cliente foi embora' })
+        .expect(401);
+    });
+
+    it('garçom cancela comanda vazia com motivo e o número fica livre', async () => {
+      const tab = await createTab(fx, { number: 7 });
+
+      const res = await cancel(tab.id, {
+        reason: '  Cliente foi embora  ',
+      }).expect(200);
+
+      expect(res.body).toMatchObject({
+        status: 'CANCELED',
+        cancelReason: 'Cliente foi embora',
+        closedBy: { id: fx.a.employee.id, name: 'Garçom A' },
+        totals: { subtotalCents: 0, serviceFeeCents: 0, totalCents: 0 },
+      });
+      expect(await tabRow(tab.id)).toMatchObject({
+        status: 'CANCELED',
+        closedById: fx.a.employee.id,
+        cancelReason: 'Cliente foi embora',
+      });
+      expect(await tabRow(tab.id)).toHaveProperty('closedAt', expect.any(Date));
+
+      const reopened = await request(app.getHttpServer())
+        .post('/tabs')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ number: 7 })
+        .expect(201);
+      expect(reopened.body.number).toBe(7);
+    });
+
+    it('garçom recebe 403 TAB_HAS_ITEMS com item ativo; ADMIN cancela a mesma comanda', async () => {
+      const { tab, itemId } = await tabWithCokes(2);
+
+      const denied = await cancel(tab.id).expect(403);
+      expect(denied.body).toMatchObject({
+        statusCode: 403,
+        code: 'TAB_HAS_ITEMS',
+      });
+      await expectStillOpen(tab.id);
+
+      const res = await cancel(
+        tab.id,
+        { reason: 'Pedido lançado por engano' },
+        adminToken,
+      ).expect(200);
+      expect(res.body).toMatchObject({
+        status: 'CANCELED',
+        closedBy: { id: fx.a.admin.id },
+        totals: { subtotalCents: 0, serviceFeeCents: 0, totalCents: 0 },
+      });
+      expect(
+        (await testPrisma.tabItem.findUniqueOrThrow({ where: { id: itemId } }))
+          .canceledAt,
+      ).toBeNull();
+    });
+
+    it('garçom cancela comanda cujos itens já foram todos cancelados', async () => {
+      const { tab, itemId } = await tabWithCokes(1);
+      await request(app.getHttpServer())
+        .post(`/tabs/${tab.id}/items/${itemId}/cancel`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ reason: 'Errei o pedido' })
+        .expect(200);
+
+      await cancel(tab.id).expect(200);
+    });
+
+    it('cancelar de novo devolve 200 sem mudar motivo nem autor', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const first = await cancel(tab.id).expect(200);
+      const second = await cancel(
+        tab.id,
+        { reason: 'Outro motivo' },
+        adminToken,
+      ).expect(200);
+      expect(second.body).toEqual(first.body);
+      expect(await tabRow(tab.id)).toMatchObject({
+        cancelReason: 'Cliente foi embora',
+        closedById: fx.a.employee.id,
+      });
+    });
+
+    it('dois cancelamentos simultâneos: o segundo devolve 200', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const holder = await holdTransaction((tx) =>
+        lockOpenTab(tx, fx.a.id, tab.id),
+      );
+
+      const first = cancel(tab.id).then((res) => res);
+      await holder.waitUntilBlocking(1);
+      const second = cancel(
+        tab.id,
+        { reason: 'Outro motivo' },
+        adminToken,
+      ).then((res) => res);
+      await holder.waitUntilBlocking(2);
+      await holder.commit();
+      const results = await Promise.all([first, second]);
+
+      expect(results.map((res) => res.status)).toEqual([200, 200]);
+      expect(results[1].body).toEqual(results[0].body);
+    });
+
+    it('409 TAB_NOT_OPEN para comanda fechada, sem alterar nada', async () => {
+      const { tab } = await tabWithCokes(1);
+      await close(tab.id).expect(200);
+      const before = await tabRow(tab.id);
+
+      const res = await cancel(tab.id, undefined, adminToken).expect(409);
+      expect(res.body).toMatchObject({ statusCode: 409, code: 'TAB_NOT_OPEN' });
+      expect(await tabRow(tab.id)).toEqual(before);
+    });
+
+    it('fechar comanda cancelada devolve 409 TAB_NOT_OPEN', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      await cancel(tab.id).expect(200);
+      const res = await close(tab.id).expect(409);
+      expect(res.body.code).toBe('TAB_NOT_OPEN');
+    });
+
+    it('404 TAB_NOT_FOUND para comanda de B ou inexistente', async () => {
+      const openB = await createTab(fx, {
+        restaurantId: fx.b.id,
+        openedById: fx.b.admin.id,
+        number: 1,
+      });
+      for (const id of [openB.id, uuidv7()]) {
+        const res = await cancel(id).expect(404);
+        expect(res.body).toMatchObject({
+          statusCode: 404,
+          code: 'TAB_NOT_FOUND',
+        });
+      }
+      await expectStillOpen(openB.id);
+    });
+
+    it('400 para motivo ausente, curto, longo ou id inválido', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      for (const body of [
+        {},
+        { reason: 'ab' },
+        { reason: '   ' },
+        { reason: 'x'.repeat(201) },
+      ]) {
+        await cancel(tab.id, body).expect(400);
+      }
+      await cancel('nao-e-uuid').expect(400);
+      await expectStillOpen(tab.id);
+    });
+  });
 });

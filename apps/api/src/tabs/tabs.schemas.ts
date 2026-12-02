@@ -13,9 +13,15 @@ export const tabTotalsSchema = z
 export const openTabRequestSchema = z
   .object({
     /** Gerado pelo app (UUID v7) para que reenviar a requisição não duplique a comanda. */
-    id: z.uuidv7().optional(),
+    id: z.uuidv7().optional().meta({
+      description:
+        'UUID v7 gerado pelo app; reenviar a mesma requisição não duplica a comanda.',
+    }),
     /** Sem número, o servidor usa o menor livre entre as comandas abertas. */
-    number: z.int().min(1).max(9999).optional(),
+    number: z.int().min(1).max(9999).optional().meta({
+      description:
+        'Sem número, o servidor usa o menor livre entre as comandas abertas.',
+    }),
     diningTableId: z.uuid().optional(),
     customerName: z.string().trim().min(1).max(80).optional(),
   })
@@ -41,7 +47,10 @@ export type UpdateTabRequest = z.infer<typeof updateTabRequestSchema>;
 export const newTabItemSchema = z
   .object({
     /** Gerado pelo app (UUID v7) para que reenviar o pedido não duplique o item. */
-    id: z.uuidv7().optional(),
+    id: z.uuidv7().optional().meta({
+      description:
+        'UUID v7 gerado pelo app; reenviar o pedido não duplica o item.',
+    }),
     productId: z.uuid(),
     quantity: z.int().min(1).max(99),
     notes: z.string().trim().min(1).max(140).optional(),
@@ -81,7 +90,10 @@ export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 export const closeTabRequestSchema = z
   .object({
     /** `false` dispensa a taxa de serviço (fica 0 nos totais congelados). */
-    includeServiceFee: z.boolean().default(true),
+    includeServiceFee: z.boolean().default(true).meta({
+      description:
+        'Padrão true. false dispensa a taxa de serviço (fica 0 nos totais).',
+    }),
   })
   // Sem corpo: fecha com a taxa.
   .prefault({})

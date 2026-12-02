@@ -228,6 +228,25 @@ describe('Tab items (e2e)', () => {
       }
     });
 
+    it('seq é bigint (com sequência bigint) e não vai para a API', async () => {
+      const columns = await testPrisma.$queryRaw<{ data_type: string }[]>`
+        SELECT data_type FROM information_schema.columns
+        WHERE table_name = 'tab_items' AND column_name = 'seq'`;
+      expect(columns).toEqual([{ data_type: 'bigint' }]);
+      const sequences = await testPrisma.$queryRaw<{ data_type: string }[]>`
+        SELECT data_type::text FROM pg_sequences
+        WHERE sequencename = 'tab_items_seq_seq'`;
+      expect(sequences).toEqual([{ data_type: 'bigint' }]);
+
+      const tab = await createTab(fx, { number: 1 });
+      const res = await addItems(tab.id, [
+        { productId: fx.a.products.coke, quantity: 1 },
+      ]).expect(201);
+      expect(res.body.items[0]).not.toHaveProperty('seq');
+      const detail = await get(tab.id).expect(200);
+      expect(detail.body.items[0]).not.toHaveProperty('seq');
+    });
+
     it('422 PRODUCT_UNAVAILABLE lista os produtos inativos e de outro restaurante, sem lançar nada', async () => {
       const tab = await createTab(fx, { number: 1 });
 
@@ -389,6 +408,47 @@ describe('Tab items (e2e)', () => {
 
       expect(results.map((r) => r.status)).toEqual([201, 201]);
       expect(results[1].body).toEqual(results[0].body);
+      expect(await testPrisma.tabItem.count()).toBe(2);
+    });
+
+    it('retry que espera um fechamento atrás do lançamento original devolve 201 sem duplicar', async () => {
+      const tab = await createTab(fx, { number: 1 });
+      const items = [
+        { id: uuidv7(), productId: fx.a.products.coke, quantity: 2 },
+        { id: uuidv7(), productId: fx.a.products.steak, quantity: 1 },
+      ];
+      const adminToken = await loginAs(app, fx.a.admin.email);
+
+      // Lançamento original em andamento: trava a comanda e grava os itens, sem commit.
+      const holder = await holdTransaction(async (tx) => {
+        await lockOpenTab(tx, fx.a.id, tab.id);
+        await tx.tabItem.createMany({
+          data: items.map((item) => ({
+            ...item,
+            restaurantId: fx.a.id,
+            tabId: tab.id,
+            unitPriceCents: 700,
+            createdById: fx.a.employee.id,
+          })),
+        });
+      });
+      // Fila da trava: primeiro o fechamento, depois o retry (cuja busca do
+      // reenvio não vê os itens ainda sem commit).
+      const closing = request(app.getHttpServer())
+        .post(`/tabs/${tab.id}/close`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({})
+        .then((res) => res);
+      await holder.waitUntilBlocking(1);
+      const retry = addItems(tab.id, items).then((res) => res);
+      await holder.waitUntilBlocking(2);
+      await holder.commit();
+      const [closed, retried] = await Promise.all([closing, retry]);
+
+      expect(closed.status).toBe(200);
+      expect(retried.status).toBe(201);
+      expect(retried.body.status).toBe('CLOSED');
+      expect(itemIds(retried.body)).toEqual(items.map((item) => item.id));
       expect(await testPrisma.tabItem.count()).toBe(2);
     });
 
@@ -662,6 +722,25 @@ describe('Tab items (e2e)', () => {
       await cancel(tabId, cokeId).expect(200);
       await age(cokeId, 10 * 60_000);
       await cancel(tabId, cokeId).expect(200);
+    });
+
+    it('reenvio do cancelamento depois de a comanda fechar devolve 200 sem trocar motivo nem autor', async () => {
+      const { tabId, cokeId } = await launch();
+      await cancel(tabId, cokeId, { reason: 'Primeiro' }).expect(200);
+      await closeTab(tabId);
+      const adminToken = await loginAs(app, fx.a.admin.email);
+
+      const res = await cancel(
+        tabId,
+        cokeId,
+        { reason: 'Segundo' },
+        adminToken,
+      ).expect(200);
+
+      expect(res.body.status).toBe('CLOSED');
+      const item = res.body.items.find((i: { id: string }) => i.id === cokeId);
+      expect(item.cancelReason).toBe('Primeiro');
+      expect(item.canceledBy.id).toBe(fx.a.employee.id);
     });
 
     it('404 ITEM_NOT_FOUND para item de outra comanda ou inexistente', async () => {

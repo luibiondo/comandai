@@ -89,4 +89,55 @@ describe('Contrato OpenAPI (fase 1)', () => {
       schemas.CloseTabRequest.properties.includeServiceFee.description,
     ).toBeTruthy();
   });
+
+  it('GET /tabs documenta os filtros como parâmetros de query opcionais', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = doc.paths['/tabs'].get.parameters;
+    const byName = Object.fromEntries(params.map((p) => [p.name, p]));
+    expect(Object.keys(byName).sort()).toEqual([
+      'cursor',
+      'diningTableId',
+      'limit',
+      'number',
+      'status',
+    ]);
+    for (const param of params) {
+      expect(param.in, param.name).toBe('query');
+      expect(param.required ?? false, param.name).toBe(false);
+    }
+    expect(byName.status.schema).toMatchObject({
+      enum: ['OPEN', 'CLOSED', 'CANCELED'],
+      default: 'OPEN',
+    });
+    expect(byName.diningTableId.schema).toMatchObject({
+      type: 'string',
+      format: 'uuid',
+    });
+    expect(byName.number.schema).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+    });
+    expect(byName.limit.schema).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+      maximum: 100,
+      default: 50,
+    });
+    expect(byName.cursor.schema).toMatchObject({
+      type: 'string',
+      format: 'uuid',
+    });
+  });
+
+  it('GET /catalog documenta o 304 e o cabeçalho ETag', () => {
+    const operation = doc.paths['/catalog'].get;
+    expect(operation.responses['200'].headers?.ETag).toBeDefined();
+    expect(operation.responses['304']).toBeDefined();
+    expect(
+      operation.parameters?.some(
+        (p: { name: string; in: string }) =>
+          p.name === 'If-None-Match' && p.in === 'header',
+      ),
+    ).toBe(true);
+  });
 });

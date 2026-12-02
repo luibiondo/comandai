@@ -76,6 +76,15 @@ export class TabItemsService {
       if (uniqueViolationConstraint(error) === ITEM_PRIMARY_KEY) {
         throw idConflictError();
       }
+      // Corrida: o lançamento original e um fechamento terminaram enquanto este
+      // reenvio esperava a trava. Reenvio puro continua valendo (A.2).
+      if (
+        error instanceof DomainError &&
+        error.code === 'TAB_NOT_OPEN' &&
+        (await this.isReplay(user, tabId, input.items))
+      ) {
+        return this.tabsService.findOne(user, tabId);
+      }
       throw error;
     }
     return this.tabsService.findOne(user, tabId);
@@ -83,8 +92,9 @@ export class TabItemsService {
 
   /**
    * Cancela um item da comanda aberta, com motivo. Já cancelado: devolve o
-   * estado atual sem mudar motivo nem autor. Garçom só cancela até 5 min depois
-   * do lançamento (D2).
+   * estado atual sem mudar motivo nem autor, mesmo que a comanda já tenha sido
+   * encerrada (reenvio, A.2). Garçom só cancela até 5 min depois do lançamento
+   * (D2).
    */
   async cancel(
     user: AuthUser,
@@ -92,6 +102,31 @@ export class TabItemsService {
     itemId: string,
     input: CancelRequest,
   ): Promise<TabDetail> {
+    const { restaurantId } = user;
+    try {
+      await this.cancelInOpenTab(user, tabId, itemId, input);
+    } catch (error) {
+      // Reenvio depois de a comanda fechar ou ser cancelada: o item já cancelado
+      // devolve o estado atual (A.2).
+      if (
+        error instanceof DomainError &&
+        error.code === 'TAB_NOT_OPEN' &&
+        (await this.isCanceled(restaurantId, tabId, itemId))
+      ) {
+        return this.tabsService.findOne(user, tabId);
+      }
+      throw error;
+    }
+    return this.tabsService.findOne(user, tabId);
+  }
+
+  /** Trava a comanda aberta e cancela o item (no-op se já cancelado). */
+  private async cancelInOpenTab(
+    user: AuthUser,
+    tabId: string,
+    itemId: string,
+    input: CancelRequest,
+  ): Promise<void> {
     const { restaurantId } = user;
     await this.prisma.$transaction(async (tx) => {
       await lockOpenTab(tx, restaurantId, tabId);
@@ -126,7 +161,18 @@ export class TabItemsService {
         },
       });
     });
-    return this.tabsService.findOne(user, tabId);
+  }
+
+  private async isCanceled(
+    restaurantId: string,
+    tabId: string,
+    itemId: string,
+  ): Promise<boolean> {
+    const item = await this.prisma.tabItem.findFirst({
+      where: { id: itemId, tabId, restaurantId },
+      select: { canceledAt: true },
+    });
+    return Boolean(item?.canceledAt);
   }
 
   /**

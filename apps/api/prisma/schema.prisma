@@ -181,7 +181,7 @@ model TabItem {
   cancelReason   String?   @map("cancel_reason")
   updatedAt      DateTime  @updatedAt @map("updated_at")
   /// Ordem de lançamento (sequência do banco); dentro do lote, segue a ordem do pedido. Não vai para a API.
-  seq            Int       @default(autoincrement())
+  seq            BigInt    @default(autoincrement())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
   tab        Tab        @relation(fields: [tabId], references: [id])

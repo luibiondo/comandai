@@ -151,17 +151,17 @@ export const tabDetailSchema = tabSummarySchema
 
 export type TabDetail = z.infer<typeof tabDetailSchema>;
 
-export const listTabsQuerySchema = z
-  .object({
-    /** Padrão `OPEN`: todas as abertas, por número. Os demais são o histórico, paginado. */
-    status: z.enum(TabStatus).default('OPEN'),
-    diningTableId: z.uuid().optional(),
-    number: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(50),
-    /** `id` do último item da página anterior (só no histórico). */
-    cursor: z.uuid().optional(),
-  })
-  .meta({ id: 'ListTabsQuery' });
+// Sem `.meta({ id })`: com id o schema vira `$ref` e o Swagger deixa de
+// expandi-lo em parâmetros de query (a rota ficava com `parameters: []`).
+export const listTabsQuerySchema = z.object({
+  /** Padrão `OPEN`: todas as abertas, por número. Os demais são o histórico, paginado. */
+  status: z.enum(TabStatus).default('OPEN'),
+  diningTableId: z.uuid().optional(),
+  number: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** `id` do último item da página anterior (só no histórico). */
+  cursor: z.uuid().optional(),
+});
 
 export type ListTabsQuery = z.infer<typeof listTabsQuerySchema>;
 

@@ -133,7 +133,7 @@ export class TabsController {
   @ApiCreatedResponse({
     standardSchema: tabDetailSchema,
     description:
-      'Pedido lançado (tudo ou nada), com o preço atual do cardápio. Itens com `id` já lançado nesta comanda são ignorados (reenvio).',
+      'Pedido lançado (tudo ou nada), com o preço atual do cardápio. Itens com `id` já lançado nesta comanda são ignorados (reenvio); se todos já foram lançados, devolve a comanda mesmo que ela não esteja mais aberta.',
   })
   @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
   @ApiNotFoundResponse({
@@ -163,7 +163,7 @@ export class TabsController {
   @ApiOkResponse({
     standardSchema: tabDetailSchema,
     description:
-      'Item cancelado. Item já cancelado devolve a comanda sem mudar motivo nem autor.',
+      'Item cancelado. Item já cancelado devolve a comanda sem mudar motivo nem autor, mesmo com a comanda já fechada ou cancelada.',
   })
   @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
   @ApiForbiddenResponse({

@@ -12,6 +12,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -29,6 +30,7 @@ import { TabItemsService } from './tab-items.service.js';
 import {
   addTabItemsRequestSchema,
   cancelRequestSchema,
+  closeTabRequestSchema,
   listTabsQuerySchema,
   openTabRequestSchema,
   tabDetailSchema,
@@ -36,6 +38,7 @@ import {
   updateTabRequestSchema,
   type AddTabItemsRequest,
   type CancelRequest,
+  type CloseTabRequest,
   type ListTabsQuery,
   type OpenTabRequest,
   type UpdateTabRequest,
@@ -182,5 +185,31 @@ export class TabsController {
     @Body({ schema: cancelRequestSchema }) body: CancelRequest,
   ) {
     return this.tabItemsService.cancel(user, id, itemId, body);
+  }
+
+  @Post(':id/close')
+  @HttpCode(HttpStatus.OK)
+  @ApiBody({ required: false })
+  @ApiOkResponse({
+    standardSchema: tabDetailSchema,
+    description:
+      'Comanda fechada, com os totais congelados. Comanda já fechada devolve o estado atual sem recalcular.',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_FOUND`',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_OPEN`: a comanda foi cancelada; `TAB_EMPTY`: não há item ativo (cancele a comanda em vez de fechar)',
+  })
+  close(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: closeTabRequestSchema }) body: CloseTabRequest,
+  ) {
+    return this.tabsService.close(user, id, body);
   }
 }

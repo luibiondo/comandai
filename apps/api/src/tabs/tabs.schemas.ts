@@ -78,6 +78,17 @@ export const cancelRequestSchema = z
 
 export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 
+export const closeTabRequestSchema = z
+  .object({
+    /** `false` dispensa a taxa de serviço (fica 0 nos totais congelados). */
+    includeServiceFee: z.boolean().default(true),
+  })
+  // Sem corpo: fecha com a taxa.
+  .prefault({})
+  .meta({ id: 'CloseTabRequest' });
+
+export type CloseTabRequest = z.infer<typeof closeTabRequestSchema>;
+
 export const tabItemSchema = z
   .object({
     id: z.uuid(),

@@ -22,7 +22,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 export class DomainError extends HttpException {
   constructor(
     status: HttpStatus,
-    code: ErrorCode,
+    readonly code: ErrorCode,
     message: string,
     details?: Record<string, unknown>,
   ) {

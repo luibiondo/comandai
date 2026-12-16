@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
+import { configureApp } from '../../src/configure-app.js';
 import { setupSwagger } from '../../src/swagger.js';
 import { testPrisma } from './db.js';
 
@@ -13,6 +14,7 @@ export async function createTestApp(): Promise<INestApplication> {
     imports: [AppModule],
   }).compile();
   const app = moduleRef.createNestApplication();
+  configureApp(app);
   setupSwagger(app);
   await app.init();
   return app;

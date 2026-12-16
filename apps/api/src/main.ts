@@ -2,11 +2,14 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.js';
+import { configureApp } from './configure-app.js';
 import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+
+  configureApp(app);
 
   // Garante que o onModuleDestroy rode no SIGTERM (fecha o pool do Postgres).
   app.enableShutdownHooks();

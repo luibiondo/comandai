@@ -194,10 +194,14 @@ export class TabsService {
     restaurantId: string,
     diningTableId: string,
   ): Promise<void> {
-    const table = await tx.diningTable.findFirst({
-      where: { id: diningTableId, restaurantId, isActive: true },
-      select: { id: true },
-    });
+    // `FOR SHARE`: trava a mesa até o fim da transação, para a desativação
+    // (`FOR UPDATE`) esperar esta abertura (e vice-versa) em vez de passar.
+    const [table] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM dining_tables
+      WHERE id = ${diningTableId}::uuid
+        AND restaurant_id = ${restaurantId}::uuid
+        AND is_active
+      FOR SHARE`;
     if (!table) {
       throw new DomainError(
         HttpStatus.NOT_FOUND,

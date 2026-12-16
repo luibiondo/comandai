@@ -24,8 +24,10 @@ import {
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { errorResponseSchema } from '../common/domain-error.js';
 import { idParamSchema } from '../common/schemas.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { TabClosingService } from './tab-closing.service.js';
 import { TabItemsService } from './tab-items.service.js';
 import {
@@ -34,6 +36,7 @@ import {
   closeTabRequestSchema,
   listTabsQuerySchema,
   openTabRequestSchema,
+  reopenTabRequestSchema,
   tabDetailSchema,
   tabPageSchema,
   updateTabRequestSchema,
@@ -42,6 +45,7 @@ import {
   type CloseTabRequest,
   type ListTabsQuery,
   type OpenTabRequest,
+  type ReopenTabRequest,
   type UpdateTabRequest,
 } from './tabs.schemas.js';
 import { TabsService } from './tabs.service.js';
@@ -84,9 +88,13 @@ export class TabsController {
   @ApiOkResponse({
     standardSchema: tabPageSchema,
     description:
-      'Padrão (`OPEN`): todas as abertas, por número, `nextCursor` sempre nulo. `CLOSED`/`CANCELED`: histórico, mais recentes primeiro, paginado por `cursor`.',
+      'Padrão (`OPEN`): todas as abertas, por número, `nextCursor` sempre nulo. `CLOSED`/`CANCELED`: histórico, mais recentes primeiro, paginado por `cursor` e filtrável por período de encerramento (`closedFrom` ≤ `closedAt` < `closedTo`).',
   })
-  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiBadRequestResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      'Filtro inválido; `closedFrom`/`closedTo` com `status` `OPEN` (inclusive o padrão)',
+  })
   list(
     @CurrentUser() user: AuthUser,
     @Query({ schema: listTabsQuerySchema }) query: ListTabsQuery,
@@ -242,5 +250,35 @@ export class TabsController {
     @Body({ schema: cancelRequestSchema }) body: CancelRequest,
   ) {
     return this.tabClosingService.cancel(user, id, body);
+  }
+
+  @Post(':id/reopen')
+  @Roles([UserRole.ADMIN])
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    standardSchema: tabDetailSchema,
+    description:
+      'Comanda reaberta: volta para `OPEN`, sem os totais congelados, com quem reabriu, quando e por quê. Comanda já aberta devolve o estado atual sem mudar nada.',
+  })
+  @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
+  @ApiForbiddenResponse({
+    standardSchema: errorResponseSchema,
+    description: 'Só o administrador reabre comanda',
+  })
+  @ApiNotFoundResponse({
+    standardSchema: errorResponseSchema,
+    description: '`TAB_NOT_FOUND`',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      '`TAB_NOT_CLOSED`: a comanda foi cancelada (não reabre); `TAB_NUMBER_IN_USE`: outra comanda aberta usa o número',
+  })
+  reopen(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParamSchema }) id: string,
+    @Body({ schema: reopenTabRequestSchema }) body: ReopenTabRequest,
+  ) {
+    return this.tabClosingService.reopen(user, id, body);
   }
 }

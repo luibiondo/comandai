@@ -1,21 +1,30 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
+import { uniqueViolationConstraint } from '../common/prisma-errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { lockOpenTab } from './tab-lock.js';
+import { lockOpenTab, lockTab } from './tab-lock.js';
 import { computeTotals, subtotalCents } from './tab-totals.js';
 import type {
   CancelRequest,
   CloseTabRequest,
+  ReopenTabRequest,
   TabDetail,
 } from './tabs.schemas.js';
-import { TabsService } from './tabs.service.js';
+import {
+  numberInUseError,
+  OPEN_NUMBER_INDEX,
+  TabsService,
+} from './tabs.service.js';
 
 type FinalStatus = 'CLOSED' | 'CANCELED';
 
-/** Encerramento da comanda: fechar (congela os totais) ou cancelar (com motivo). */
+/**
+ * Encerramento da comanda: fechar (congela os totais), cancelar (com motivo) ou
+ * reabrir uma fechada (D14).
+ */
 @Injectable()
 export class TabClosingService {
   constructor(
@@ -68,6 +77,55 @@ export class TabClosingService {
         },
       });
     });
+  }
+
+  /**
+   * Reabre a comanda fechada (D14, só ADMIN, checado na rota): volta para OPEN,
+   * apaga o fechamento e os totais congelados (a pré-conta volta a ser calculada
+   * na hora, com a taxa atual) e registra quem reabriu, quando e por quê.
+   * Já aberta: devolve o estado atual sem mudar nada (reenvio ou corrida).
+   * Cancelada não reabre. Se outra comanda aberta já usa o número, o índice
+   * único parcial recusa (`TAB_NUMBER_IN_USE`).
+   */
+  async reopen(
+    user: AuthUser,
+    id: string,
+    input: ReopenTabRequest,
+  ): Promise<TabDetail> {
+    const { restaurantId } = user;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const status = await lockTab(tx, restaurantId, id);
+        if (status === 'OPEN') return;
+        if (status === 'CANCELED') {
+          throw new DomainError(
+            HttpStatus.CONFLICT,
+            'TAB_NOT_CLOSED',
+            'Só uma comanda fechada pode ser reaberta',
+          );
+        }
+        await tx.tab.update({
+          where: { id, restaurantId },
+          data: {
+            status: 'OPEN',
+            closedAt: null,
+            closedById: null,
+            subtotalCents: null,
+            serviceFeeCents: null,
+            totalCents: null,
+            reopenedAt: new Date(),
+            reopenedById: user.id,
+            reopenReason: input.reason,
+          },
+        });
+      });
+    } catch (error) {
+      if (uniqueViolationConstraint(error) === OPEN_NUMBER_INDEX) {
+        throw numberInUseError();
+      }
+      throw error;
+    }
+    return this.tabsService.findOne(user, id);
   }
 
   /**

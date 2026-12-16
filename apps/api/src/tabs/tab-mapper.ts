@@ -19,6 +19,7 @@ export const tabDetailInclude = {
   diningTable: { select: { id: true, number: true } },
   openedBy: { select: userRefSelect },
   closedBy: { select: userRefSelect },
+  reopenedBy: { select: userRefSelect },
   items: {
     // Ordem de lançamento (o lote mantém a ordem do pedido).
     orderBy: { seq: 'asc' },
@@ -104,5 +105,10 @@ export function toTabDetail(
       ? { id: tab.closedBy.id, name: tab.closedBy.name }
       : null,
     cancelReason: tab.cancelReason,
+    reopenedAt: tab.reopenedAt?.toISOString() ?? null,
+    reopenedBy: tab.reopenedBy
+      ? { id: tab.reopenedBy.id, name: tab.reopenedBy.name }
+      : null,
+    reopenReason: tab.reopenReason,
   };
 }

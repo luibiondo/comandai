@@ -16,6 +16,7 @@ const routes: [string, string][] = [
   ['/tabs/{id}/items/{itemId}/cancel', 'post'],
   ['/tabs/{id}/close', 'post'],
   ['/tabs/{id}/cancel', 'post'],
+  ['/tabs/{id}/reopen', 'post'],
 ];
 
 const schemaNames = [
@@ -33,6 +34,7 @@ const schemaNames = [
   'AddTabItemsRequest',
   'CancelRequest',
   'CloseTabRequest',
+  'ReopenTabRequest',
   'TabItem',
   'TabSummary',
   'TabDetail',
@@ -109,6 +111,8 @@ describe('Contrato OpenAPI (fase 1)', () => {
     const params: any[] = doc.paths['/tabs'].get.parameters;
     const byName = Object.fromEntries(params.map((p) => [p.name, p]));
     expect(Object.keys(byName).sort()).toEqual([
+      'closedFrom',
+      'closedTo',
       'cursor',
       'diningTableId',
       'limit',
@@ -141,6 +145,25 @@ describe('Contrato OpenAPI (fase 1)', () => {
       type: 'string',
       format: 'uuid',
     });
+    for (const name of ['closedFrom', 'closedTo']) {
+      expect(byName[name].schema, name).toMatchObject({
+        type: 'string',
+        format: 'date-time',
+      });
+    }
+  });
+
+  it('POST /tabs/{id}/reopen documenta 200 e os erros', () => {
+    const responses = doc.paths['/tabs/{id}/reopen'].post.responses;
+    expect(JSON.stringify(responses['200'])).toContain(
+      '#/components/schemas/TabDetail',
+    );
+    for (const status of ['400', '401', '403', '404', '409']) {
+      expect(JSON.stringify(responses[status]), status).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+    }
+    expect(responses['409'].description).toContain('TAB_NOT_CLOSED');
   });
 
   it('GET /catalog documenta o 304 e o cabeçalho ETag', () => {

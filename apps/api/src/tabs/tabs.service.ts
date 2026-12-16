@@ -21,13 +21,13 @@ import type {
 } from './tabs.schemas.js';
 
 /** Índice único parcial: um único número por restaurante entre as comandas OPEN. */
-const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
+export const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
 const TAB_PRIMARY_KEY = 'tabs_pkey';
 
 /** Novas tentativas ao escolher o número automaticamente (corrida com outra abertura). */
 const MAX_AUTO_NUMBER_RETRIES = 3;
 
-const numberInUseError = () =>
+export const numberInUseError = () =>
   new DomainError(
     HttpStatus.CONFLICT,
     'TAB_NUMBER_IN_USE',
@@ -40,7 +40,8 @@ export class TabsService {
 
   /**
    * OPEN: todas, por número, sem paginação. Histórico (CLOSED/CANCELED): por id
-   * decrescente (UUID v7: mais recentes primeiro), paginado por cursor.
+   * decrescente (UUID v7: mais recentes primeiro), paginado por cursor e
+   * opcionalmente filtrado pelo período de encerramento (`closedAt`).
    */
   async list(user: AuthUser, query: ListTabsQuery): Promise<TabPage> {
     const { restaurantId } = user;
@@ -51,6 +52,15 @@ export class TabsService {
       diningTableId: query.diningTableId,
       number: query.number,
       ...(!isOpen && query.cursor ? { id: { lt: query.cursor } } : {}),
+      // `closedFrom ≤ closedAt < closedTo`; o schema recusa as datas com OPEN.
+      ...(query.closedFrom || query.closedTo
+        ? {
+            closedAt: {
+              gte: query.closedFrom ? new Date(query.closedFrom) : undefined,
+              lt: query.closedTo ? new Date(query.closedTo) : undefined,
+            },
+          }
+        : {}),
     };
     const [restaurant, rows] = await Promise.all([
       this.prisma.restaurant.findUniqueOrThrow({

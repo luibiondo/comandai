@@ -136,6 +136,9 @@ describe('Tabs (e2e)', () => {
         items: [],
         closedBy: null,
         cancelReason: null,
+        reopenedAt: null,
+        reopenedBy: null,
+        reopenReason: null,
       });
       expect(new Date(res.body.openedAt).toISOString()).toBe(res.body.openedAt);
 

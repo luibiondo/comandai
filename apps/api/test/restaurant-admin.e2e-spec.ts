@@ -70,6 +70,18 @@ describe('Configurações do restaurante e CORS (e2e)', () => {
     expect(get.body).toEqual(res.body);
   });
 
+  it('grava o fuso na grafia canônica do IANA', async () => {
+    const res = await patch(fx.a.admin.email, {
+      timezone: 'america/new_york',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.timezone).toBe('America/New_York');
+    const row = await testPrisma.restaurant.findUniqueOrThrow({
+      where: { id: fx.a.id },
+    });
+    expect(row.timezone).toBe('America/New_York');
+  });
+
   it('altera só os campos enviados', async () => {
     const res = await patch(fx.a.admin.email, { dayCutoffHour: 11 });
     expect(res.status).toBe(200);

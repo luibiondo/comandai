@@ -28,8 +28,24 @@ export class RestaurantService {
   update(user: AuthUser, input: UpdateRestaurantRequest) {
     return this.prisma.restaurant.update({
       where: { id: user.restaurantId },
-      data: input,
+      data: {
+        ...input,
+        timezone:
+          input.timezone === undefined
+            ? undefined
+            : canonicalTimezone(input.timezone),
+      },
       select: restaurantSelect,
     });
   }
+}
+
+/**
+ * Grafia canônica do fuso (o Intl aceita "america/sao_paulo" e devolve
+ * "America/Sao_Paulo"): o relatório e os clients recebem sempre a mesma.
+ */
+function canonicalTimezone(timezone: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+  }).resolvedOptions().timeZone;
 }

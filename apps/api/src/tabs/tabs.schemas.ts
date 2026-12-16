@@ -95,7 +95,11 @@ export const reopenTabRequestSchema = z
         'Por que a comanda fechada foi reaberta (3 a 200 caracteres).',
     }),
   })
-  .meta({ id: 'ReopenTabRequest' });
+  .meta({
+    id: 'ReopenTabRequest',
+    description:
+      'Reabre uma comanda fechada. Se a mesa dela foi desativada, a comanda volta sem mesa.',
+  });
 
 export type ReopenTabRequest = z.infer<typeof reopenTabRequestSchema>;
 
@@ -198,6 +202,13 @@ export const listTabsQuerySchema = z
       message: 'closedFrom e closedTo só valem com status CLOSED ou CANCELED',
       path: ['status'],
     },
+  )
+  .refine(
+    (query) =>
+      query.closedFrom === undefined ||
+      query.closedTo === undefined ||
+      Date.parse(query.closedFrom) < Date.parse(query.closedTo),
+    { message: 'closedFrom deve ser anterior a closedTo', path: ['closedTo'] },
   );
 
 export type ListTabsQuery = z.infer<typeof listTabsQuerySchema>;

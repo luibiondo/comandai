@@ -159,6 +159,17 @@ describe('Tab history and reopen (e2e)', () => {
         { closedTo: '2026-12-02T00:00:00.000Z' },
         { status: 'CLOSED', closedFrom: '2026-12-02' },
         { status: 'CLOSED', closedTo: 'ontem' },
+        // Intervalo vazio ou invertido.
+        {
+          status: 'CLOSED',
+          closedFrom: '2026-12-02T00:00:00.000Z',
+          closedTo: '2026-12-02T00:00:00.000Z',
+        },
+        {
+          status: 'CANCELED',
+          closedFrom: '2026-12-03T00:00:00.000Z',
+          closedTo: '2026-12-02T20:00:00-03:00',
+        },
       ];
       for (const query of queries) {
         const res = await list(query);
@@ -442,6 +453,112 @@ describe('Tab history and reopen (e2e)', () => {
       expect(
         await testPrisma.tab.findUniqueOrThrow({ where: { id: tab.id } }),
       ).toMatchObject({ status: 'OPEN', totalCents: null, closedById: null });
+    });
+
+    describe('mesa desativada (D11)', () => {
+      const patchTable = (isActive: boolean) =>
+        http()
+          .patch(`/dining-tables/${fx.a.tables.t1}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ isActive });
+
+      /** Comanda fechada na mesa 1 (2 × coca). */
+      const closedTabOnT1 = async () => {
+        const tab = await createTab(fx, {
+          number: 5,
+          diningTableId: fx.a.tables.t1,
+        });
+        await addItems(tab.id, [
+          { productId: fx.a.products.coke, quantity: 2 },
+        ]).expect(201);
+        await close(tab.id).expect(200);
+        return tab;
+      };
+
+      it('mesa ativa: a comanda reaberta continua na mesa', async () => {
+        const tab = await closedTabOnT1();
+        const res = await reopen(tab.id).expect(200);
+        expect(res.body.diningTable).toEqual({ id: fx.a.tables.t1, number: 1 });
+        // E agora a mesa não desativa (tem comanda aberta).
+        const patched = await patchTable(false).expect(409);
+        expect(patched.body.code).toBe('DINING_TABLE_HAS_OPEN_TABS');
+      });
+
+      it('mesa desativada: reabre sem mesa e a mesa segue inativa', async () => {
+        const tab = await closedTabOnT1();
+        await patchTable(false).expect(200);
+
+        const res = await reopen(tab.id).expect(200);
+        expect(res.body).toMatchObject({ status: 'OPEN', diningTable: null });
+        expect(
+          await testPrisma.tab.findUniqueOrThrow({ where: { id: tab.id } }),
+        ).toMatchObject({ status: 'OPEN', diningTableId: null });
+        expect(
+          await testPrisma.diningTable.findUniqueOrThrow({
+            where: { id: fx.a.tables.t1 },
+          }),
+        ).toMatchObject({ isActive: false });
+        // Desativar de novo continua possível: nenhuma comanda aberta na mesa.
+        await patchTable(false).expect(200);
+      });
+
+      it('reabertura esperando a desativação da mesa reabre sem mesa', async () => {
+        const tab = await closedTabOnT1();
+        // Desativação em andamento: mesa travada FOR UPDATE e já inativa, sem commit.
+        const holder = await holdTransaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM dining_tables WHERE id = ${fx.a.tables.t1}::uuid FOR UPDATE`;
+          await tx.diningTable.update({
+            where: { id: fx.a.tables.t1 },
+            data: { isActive: false },
+          });
+        });
+
+        const response = reopen(tab.id).then((r) => r);
+        await holder.waitUntilBlocking();
+        await holder.commit();
+        const res = await response;
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ status: 'OPEN', diningTable: null });
+        expect(
+          await testPrisma.tab.count({
+            where: { diningTableId: fx.a.tables.t1, status: 'OPEN' },
+          }),
+        ).toBe(0);
+      });
+
+      it('desativação esperando uma reabertura na mesa recebe 409', async () => {
+        const tab = await closedTabOnT1();
+        // Reabertura em andamento (como `reopen`): comanda e mesa travadas, sem commit.
+        const holder = await holdTransaction(async (tx) => {
+          await lockTab(tx, fx.a.id, tab.id);
+          await tx.$queryRaw`SELECT id FROM dining_tables WHERE id = ${fx.a.tables.t1}::uuid AND is_active FOR SHARE`;
+          await tx.tab.update({
+            where: { id: tab.id },
+            data: {
+              status: 'OPEN',
+              closedAt: null,
+              closedById: null,
+              subtotalCents: null,
+              serviceFeeCents: null,
+              totalCents: null,
+            },
+          });
+        });
+
+        const response = patchTable(false).then((r) => r);
+        await holder.waitUntilBlocking();
+        await holder.commit();
+        const res = await response;
+
+        expect(res.status).toBe(409);
+        expect(res.body.code).toBe('DINING_TABLE_HAS_OPEN_TABS');
+        expect(
+          await testPrisma.diningTable.findUniqueOrThrow({
+            where: { id: fx.a.tables.t1 },
+          }),
+        ).toMatchObject({ isActive: true });
+      });
     });
 
     it('lançamento concorrente com a reabertura não entra na comanda ainda fechada', async () => {

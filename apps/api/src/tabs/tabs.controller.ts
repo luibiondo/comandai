@@ -258,7 +258,7 @@ export class TabsController {
   @ApiOkResponse({
     standardSchema: tabDetailSchema,
     description:
-      'Comanda reaberta: volta para `OPEN`, sem os totais congelados, com quem reabriu, quando e por quê. Comanda já aberta devolve o estado atual sem mudar nada.',
+      'Comanda reaberta: volta para `OPEN`, sem os totais congelados, com quem reabriu, quando e por quê. Se a mesa da comanda foi desativada, ela volta sem mesa (`diningTable: null`). Comanda já aberta devolve o estado atual sem mudar nada.',
   })
   @ApiBadRequestResponse({ standardSchema: errorResponseSchema })
   @ApiForbiddenResponse({

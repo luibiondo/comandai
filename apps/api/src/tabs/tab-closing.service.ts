@@ -85,7 +85,8 @@ export class TabClosingService {
    * na hora, com a taxa atual) e registra quem reabriu, quando e por quê.
    * Já aberta: devolve o estado atual sem mudar nada (reenvio ou corrida).
    * Cancelada não reabre. Se outra comanda aberta já usa o número, o índice
-   * único parcial recusa (`TAB_NUMBER_IN_USE`).
+   * único parcial recusa (`TAB_NUMBER_IN_USE`). Se a mesa foi desativada, a
+   * comanda volta sem mesa (D11: mesa inativa não tem comanda aberta).
    */
   async reopen(
     user: AuthUser,
@@ -107,6 +108,7 @@ export class TabClosingService {
         await tx.tab.update({
           where: { id, restaurantId },
           data: {
+            diningTableId: await this.activeTableOf(tx, restaurantId, id),
             status: 'OPEN',
             closedAt: null,
             closedById: null,
@@ -126,6 +128,31 @@ export class TabClosingService {
       throw error;
     }
     return this.tabsService.findOne(user, id);
+  }
+
+  /**
+   * Mesa da comanda (já travada) se ainda estiver ativa; senão `null`. A mesa
+   * fica travada `FOR SHARE` até o commit, como na abertura: a desativação
+   * (`FOR UPDATE`) espera esta reabertura e vê a comanda aberta, ou esta espera
+   * a desativação e reabre sem mesa. Ordem das travas: comanda → mesa.
+   */
+  private async activeTableOf(
+    tx: Prisma.TransactionClient,
+    restaurantId: string,
+    tabId: string,
+  ): Promise<string | null> {
+    const { diningTableId } = await tx.tab.findUniqueOrThrow({
+      where: { id: tabId, restaurantId },
+      select: { diningTableId: true },
+    });
+    if (!diningTableId) return null;
+    const [table] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM dining_tables
+      WHERE id = ${diningTableId}::uuid
+        AND restaurant_id = ${restaurantId}::uuid
+        AND is_active
+      FOR SHARE`;
+    return table ? table.id : null;
   }
 
   /**

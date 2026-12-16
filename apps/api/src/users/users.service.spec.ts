@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { DomainError } from '../common/domain-error.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { UsersService } from './users.service.js';
 import { verifyPassword } from '../auth/password.js';
@@ -38,7 +38,7 @@ describe('UsersService', () => {
     expect(select.passwordHash).toBeUndefined();
   });
 
-  it('responde 409 quando o e-mail já existe', async () => {
+  it('responde 409 EMAIL_IN_USE quando o e-mail já existe', async () => {
     create.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
         code: 'P2002',
@@ -46,14 +46,17 @@ describe('UsersService', () => {
       }),
     );
 
-    await expect(
-      service.create(restaurantId, {
+    const error = await service
+      .create(restaurantId, {
         name: 'Bruno',
         email: 'bruno@exemplo.com',
         password: 'senha-do-bruno',
         role: 'EMPLOYEE',
-      }),
-    ).rejects.toBeInstanceOf(ConflictException);
+      })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect(error).toMatchObject({ code: 'EMAIL_IN_USE' });
+    expect((error as DomainError).getStatus()).toBe(409);
   });
 
   it('lista só os usuários do restaurante informado', async () => {

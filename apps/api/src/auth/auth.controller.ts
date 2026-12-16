@@ -4,10 +4,12 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -15,14 +17,17 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { errorResponseSchema } from '../common/domain-error.js';
 import type { AuthUser } from './auth-user.js';
 import {
   authUserSchema,
+  changeOwnPasswordRequestSchema,
   loginResponseSchema,
   loginSchema,
   refreshTokenRequestSchema,
   tokenResponseSchema,
+  type ChangeOwnPasswordRequest,
   type LoginInput,
   type RefreshTokenRequest,
 } from './auth.schemas.js';
@@ -84,5 +89,42 @@ export class AuthController {
   @ApiUnauthorizedResponse()
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
+  }
+
+  @Patch('me/password')
+  // Mesmo limite do login (5 por minuto), mas contado por usuário: impede adivinhar
+  // a senha atual com um access token roubado. Roda depois do JwtAuthGuard global,
+  // então request.user já está preenchido.
+  @UseGuards(ThrottlerGuard)
+  @Throttle({
+    login: {
+      getTracker: (req) => `me-password:${(req.user as AuthUser).id}`,
+    },
+  })
+  @ApiBearerAuth()
+  @ApiOkResponse({
+    standardSchema: tokenResponseSchema,
+    description:
+      'Senha trocada. Todas as sessões anteriores (inclusive a deste aparelho) foram encerradas; use o par novo.',
+  })
+  @ApiBadRequestResponse({
+    standardSchema: errorResponseSchema,
+    description:
+      'Senha atual errada (`INVALID_CURRENT_PASSWORD`) ou corpo inválido',
+  })
+  @ApiUnauthorizedResponse({ standardSchema: errorResponseSchema })
+  @ApiTooManyRequestsResponse({
+    description: 'Muitas tentativas para este usuário; aguarde 1 minuto',
+  })
+  changeOwnPassword(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: changeOwnPasswordRequestSchema })
+    body: ChangeOwnPasswordRequest,
+  ) {
+    return this.authService.changeOwnPassword(
+      user.id,
+      body.currentPassword,
+      body.newPassword,
+    );
   }
 }

@@ -4,10 +4,14 @@ import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../common/domain-error.js';
 import type { Env } from '../config/env.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toAuthUser, type JwtPayload } from './auth-user.js';
-import type { LoginResponse, TokenResponse } from './auth.schemas.js';
+import type {
+  LoginResponse,
+  SignupRequest,
+  TokenResponse,
+} from './auth.schemas.js';
 import {
   getDummyHash,
   hashPassword,
@@ -19,6 +23,7 @@ import {
   hashRefreshToken,
   REFRESH_TOKEN_REUSE_GRACE_MS,
 } from './refresh-token.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { lockUserSession, revokeAllSessions } from './sessions.js';
 
 const INVALID_SESSION = 'Sessão inválida ou expirada; faça login novamente';
@@ -69,6 +74,45 @@ export class AuthService {
       expectedVersion: user.sessionVersion,
     });
     return { ...tokens, user: toAuthUser(user) };
+  }
+
+  /**
+   * Cadastro de restaurante (D18): cria o restaurante e o primeiro ADMIN e já abre a
+   * sessão, tudo na mesma transação. E-mail repetido → 409 EMAIL_IN_USE.
+   */
+  async signup(input: SignupRequest): Promise<LoginResponse> {
+    // scrypt é lento: faz antes de abrir a transação para não segurá-la.
+    const passwordHash = await hashPassword(input.password);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const restaurant = await tx.restaurant.create({
+          data: { name: input.restaurantName },
+        });
+        const user = await tx.user.create({
+          data: {
+            restaurantId: restaurant.id,
+            name: input.name,
+            email: normalizeEmail(input.email),
+            passwordHash,
+            role: UserRole.ADMIN,
+          },
+        });
+        const tokens = await this.issueSession(user.id, { tx });
+        return { ...tokens, user: toAuthUser(user) };
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new DomainError(
+          HttpStatus.CONFLICT,
+          'EMAIL_IN_USE',
+          'Já existe um usuário com este e-mail',
+        );
+      }
+      throw error;
+    }
   }
 
   /**

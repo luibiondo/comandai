@@ -63,3 +63,18 @@ export const loginResponseSchema = tokenResponseSchema
   .meta({ id: 'LoginResponse' });
 
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
+
+export const signupRequestSchema = z
+  .object({
+    restaurantName: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(120),
+    email: z.email().max(254),
+    password: newPasswordSchema,
+  })
+  .meta({
+    id: 'SignupRequest',
+    description:
+      'Cria o restaurante e o primeiro usuário (ADMIN), que já sai logado.',
+  });
+
+export type SignupRequest = z.infer<typeof signupRequestSchema>;

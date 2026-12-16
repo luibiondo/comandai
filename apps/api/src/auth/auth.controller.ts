@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -17,7 +19,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { errorResponseSchema } from '../common/domain-error.js';
 import type { AuthUser } from './auth-user.js';
 import {
@@ -26,10 +28,12 @@ import {
   loginResponseSchema,
   loginSchema,
   refreshTokenRequestSchema,
+  signupRequestSchema,
   tokenResponseSchema,
   type ChangeOwnPasswordRequest,
   type LoginInput,
   type RefreshTokenRequest,
+  type SignupRequest,
 } from './auth.schemas.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -42,6 +46,7 @@ export class AuthController {
 
   @Public()
   @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ signup: true })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ standardSchema: loginResponseSchema })
@@ -51,6 +56,31 @@ export class AuthController {
   })
   login(@Body({ schema: loginSchema }) body: LoginInput) {
     return this.authService.login(body.email, body.password);
+  }
+
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ login: true })
+  @Post('signup')
+  @ApiCreatedResponse({
+    standardSchema: loginResponseSchema,
+    description:
+      'Restaurante e ADMIN criados; já devolve os tokens (como o login).',
+  })
+  @ApiBadRequestResponse({
+    standardSchema: errorResponseSchema,
+    description: 'Corpo inválido (ex.: senha com menos de 8 caracteres)',
+  })
+  @ApiConflictResponse({
+    standardSchema: errorResponseSchema,
+    description: 'E-mail já cadastrado (`EMAIL_IN_USE`)',
+  })
+  @ApiTooManyRequestsResponse({
+    standardSchema: errorResponseSchema,
+    description: 'Mais de 3 cadastros na última hora neste IP',
+  })
+  signup(@Body({ schema: signupRequestSchema }) body: SignupRequest) {
+    return this.authService.signup(body);
   }
 
   @Public()
@@ -96,6 +126,7 @@ export class AuthController {
   // a senha atual com um access token roubado. Roda depois do JwtAuthGuard global,
   // então request.user já está preenchido.
   @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ signup: true })
   @Throttle({
     login: {
       // req.user vem do JwtAuthGuard; se faltar, cai no IP para nunca lançar aqui.

@@ -34,6 +34,10 @@ import { normalizeEmail } from './password.js';
           getTracker: (req) =>
             `${req.ip}:${normalizeEmail(typeof req.body?.email === 'string' ? req.body.email : '')}`,
         },
+        // Cadastro: 3 por hora por IP. Todo throttler nomeado vale para toda rota com
+        // ThrottlerGuard, então login e me/password dão @SkipThrottle({ signup: true })
+        // e o signup dá @SkipThrottle({ login: true }): um limite não afeta o outro.
+        { name: 'signup', ttl: 3_600_000, limit: 3 },
       ],
     }),
   ],

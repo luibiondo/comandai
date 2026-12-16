@@ -101,14 +101,30 @@ Feito:
   - Seed de desenvolvimento (`npm run db:seed`): restaurante exemplo, `admin@comandai.dev` / `garcom@comandai.dev` (senha `comandai123`), 10 mesas e cardápio.
   - Ainda não existe cadastro de restaurante (onboarding). Também falta editar/desativar usuário e limpar periodicamente os refresh tokens expirados/revogados.
   - No Prisma 7, `migrate dev` não roda mais o `generate`: o script `db:migrate` tem um hook `postdb:migrate` que gera o client.
+- API do app do garçom (fase 1, plano `docs/superpowers/plans/2026-12-01-api-app-routes.md`), 11 rotas em `apps/api/src/{restaurant,catalog,dining-tables,tabs}`:
+  - `GET /restaurant`, `GET /catalog` (304 com `If-None-Match`), `GET /dining-tables`, `GET /tabs`, `POST /tabs`, `GET|PATCH /tabs/:id`, `POST /tabs/:id/items`, `POST /tabs/:id/items/:itemId/cancel`, `POST /tabs/:id/close`, `POST /tabs/:id/cancel`. Contrato testado em `test/openapi.e2e-spec.ts`.
+  - Migrations extras: `add_tab_closing_fields` (taxa de serviço, motivo do cancelamento, totais congelados) e `add_tab_item_seq` (itens ordenados por `seq`).
+  - Decisões aprovadas (D1 a D9):
+    - D1: `ADMIN` e `EMPLOYEE` fecham a comanda (`closedBy` registra quem).
+    - D2: `EMPLOYEE` cancela item só até 5 min após o lançamento; depois, só `ADMIN`. Motivo obrigatório.
+    - D3: `EMPLOYEE` cancela comanda só sem item ativo; `ADMIN` sempre. Motivo obrigatório.
+    - D4: taxa de serviço por restaurante (padrão 10%), na pré-conta, dispensável no fechamento; totais congelados ao fechar.
+    - D5: número da comanda opcional ao abrir (usa o menor livre entre as abertas).
+    - D6: o app manda o próprio `id` (UUID v7) ao abrir comanda e lançar item; reenviar não duplica.
+    - D7: sem cancelamento parcial (cancela a linha e relança).
+    - D8: e2e contra Postgres real (`comandai_test`).
+    - D9: fora da fase 1: tempo real, transferir item, juntar comandas, status de cozinha/bar, dividir conta, pagamentos.
+  - Seed: 2 comandas abertas de exemplo (nº 1 na mesa 1 com itens; nº 50 sem mesa), idempotente.
 
 ## 7. Próximos passos (em ordem)
 
 1. ~~Primeiro commit e push (`chore: estrutura inicial do monorepo`).~~ Feito.
 2. ~~Configurar Prisma em `apps/api` e **modelar o banco**: restaurante, usuário, mesa, comanda, item da comanda, produto (e categoria).~~ Feito.
 3. ~~Auth (JWT + papéis) e Swagger/OpenAPI.~~ Feito.
-4. Gerar o projeto Flutter em `apps/mobile`.
-5. Definir MVP: fluxo abrir comanda → lançar itens → fechar comanda; CRUD de produtos no admin.
+4. ~~API do app (rotas do garçom).~~ Feito (plano `2026-12-01-api-app-routes`).
+5. API do web/admin (fase 2): inventário na Parte C de `docs/superpowers/plans/2026-12-01-api-app-routes.md` (CRUD de categorias, produtos, mesas e usuários, reabrir comanda, relatórios, tempo real, CORS).
+6. Gerar o projeto Flutter em `apps/mobile`.
+7. Portal web (Next.js).
 
 ## 8. Convenções
 
@@ -122,3 +138,8 @@ Feito:
   - **Toda query de negócio filtra por `user.restaurantId`** (vindo do token, nunca do corpo da requisição).
   - Entrada validada com Zod: `@Body({ schema: algumSchema })`. Resposta documentada com `@ApiOkResponse({ standardSchema: ... })`. Dê `.meta({ id: 'Nome' })` aos schemas para virarem componentes no OpenAPI.
   - Nunca devolver `passwordHash`: use um `select` explícito.
+  - Erros de negócio: lance `DomainError` (`src/common/domain-error.ts`) com `code` estável (ex.: `TAB_NOT_OPEN`); o app decide pelo `code`, nunca pelo texto. Corpo no formato `ErrorResponse` (`productIds` opcional); documente com `@ApiNotFoundResponse({ standardSchema: errorResponseSchema })` etc.
+  - Escrita em comanda: dentro de transação, trave a comanda com `lockOpenTab` (`src/tabs/tab-lock.ts`, row lock) antes de alterar itens, totais ou status.
+  - Idempotência: ids enviados pelo app (`OpenTabRequest.id`, `NewTabItem.id`) devem ser **UUID v7**; reenviar o mesmo id devolve a comanda atual (201), mesmo se ela já fechou ou o produto foi desativado.
+  - Descreva campos não óbvios dos schemas com `.meta({ description })` (em português), para chegar aos clients gerados.
+  - Testes e2e (`npm run test:e2e -w apps/api`) usam Postgres real (`npm run db:up`) e **não** podem rodar em paralelo com outra execução (banco de teste compartilhado).

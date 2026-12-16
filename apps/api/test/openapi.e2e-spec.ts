@@ -166,6 +166,43 @@ describe('Contrato OpenAPI (fase 1)', () => {
     expect(responses['409'].description).toContain('TAB_NOT_CLOSED');
   });
 
+  it('GET /reports/sales documenta from/to obrigatórios, 200 e os erros', () => {
+    const operation = doc.paths['/reports/sales'].get;
+    expect(operation.security).toEqual([{ bearer: [] }]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = operation.parameters;
+    expect(params.map((p) => p.name as string).toSorted()).toEqual([
+      'from',
+      'to',
+    ]);
+    for (const param of params) {
+      expect(param.in, param.name).toBe('query');
+      expect(param.required, param.name).toBe(true);
+      expect(param.schema, param.name).toMatchObject({
+        type: 'string',
+        format: 'date',
+      });
+    }
+    expect(JSON.stringify(operation.responses['200'])).toContain(
+      '#/components/schemas/SalesReport',
+    );
+    for (const status of ['400', '401', '403']) {
+      expect(JSON.stringify(operation.responses[status]), status).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+    }
+    expect(operation.responses['400'].description).toContain('INVALID_RANGE');
+    expect(Object.keys(doc.components.schemas)).toEqual(
+      expect.arrayContaining([
+        'SalesReport',
+        'SalesReportTotals',
+        'SalesReportDay',
+        'SalesReportProduct',
+        'SalesReportEmployee',
+      ]),
+    );
+  });
+
   it('GET /catalog documenta o 304 e o cabeçalho ETag', () => {
     const operation = doc.paths['/catalog'].get;
     expect(operation.responses['200'].headers?.ETag).toBeDefined();

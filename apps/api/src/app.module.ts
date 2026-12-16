@@ -14,6 +14,7 @@ import { DiningTablesModule } from './dining-tables/dining-tables.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { RestaurantModule } from './restaurant/restaurant.module.js';
 import { TabsModule } from './tabs/tabs.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module.js';
     ProductsModule,
     DiningTablesModule,
     TabsModule,
+    ReportsModule,
     MaintenanceModule,
     // O ScheduleModule é o que dispara os @Cron. Fora dele os jobs ficam inertes, então
     // nos testes (NODE_ENV=test, definido pelo vitest) ele nem é registrado: nenhum job

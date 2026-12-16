@@ -90,6 +90,20 @@ describe('Contrato OpenAPI (fase 1)', () => {
     ).toBeTruthy();
   });
 
+  it('GET /products documenta os filtros como parâmetros de query opcionais', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = doc.paths['/products'].get.parameters;
+    expect(params.map((p) => p.name).sort()).toEqual([
+      'active',
+      'categoryId',
+      'q',
+    ]);
+    for (const param of params) {
+      expect(param.in, param.name).toBe('query');
+      expect(param.required ?? false, param.name).toBe(false);
+    }
+  });
+
   it('GET /tabs documenta os filtros como parâmetros de query opcionais', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const params: any[] = doc.paths['/tabs'].get.parameters;

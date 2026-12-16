@@ -29,5 +29,7 @@ export async function loginAs(
   email: string,
 ): Promise<string> {
   const user = await testPrisma.user.findUniqueOrThrow({ where: { email } });
-  return app.get(JwtService).signAsync({ sub: user.id });
+  return app
+    .get(JwtService)
+    .signAsync({ sub: user.id, ver: user.sessionVersion });
 }

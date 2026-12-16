@@ -9,6 +9,7 @@ type FakeUser = {
   passwordHash: string;
   role: 'ADMIN' | 'EMPLOYEE';
   isActive: boolean;
+  sessionVersion: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -52,6 +53,20 @@ export function createFakePrisma() {
     refreshTokens,
     // Sem transação de verdade: o callback recebe o próprio fake.
     $transaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(fake),
+    // Só o `lockUserSession` usa SQL cru: o único parâmetro é o id do usuário.
+    $queryRaw: (_sql: TemplateStringsArray, userId: string) => {
+      const user = users.get(userId);
+      return Promise.resolve(
+        user
+          ? [
+              {
+                session_version: user.sessionVersion,
+                is_active: user.isActive,
+              },
+            ]
+          : [],
+      );
+    },
     refreshToken: {
       findUnique: ({ where }: { where: { tokenHash: string } }) => {
         const token = [...refreshTokens.values()].find(
@@ -97,13 +112,17 @@ export function createFakePrisma() {
       },
     },
     addUser(
-      data: Omit<FakeUser, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & {
+      data: Omit<
+        FakeUser,
+        'id' | 'createdAt' | 'updatedAt' | 'isActive' | 'sessionVersion'
+      > & {
         isActive?: boolean;
       },
     ) {
       const user: FakeUser = {
         id: randomUUID(),
         isActive: true,
+        sessionVersion: 0,
         createdAt: new Date(),
         updatedAt: new Date(),
         ...data,
@@ -140,7 +159,10 @@ export function createFakePrisma() {
         data,
         select,
       }: {
-        data: Omit<FakeUser, 'id' | 'createdAt' | 'updatedAt' | 'isActive'>;
+        data: Omit<
+          FakeUser,
+          'id' | 'createdAt' | 'updatedAt' | 'isActive' | 'sessionVersion'
+        >;
         select?: Select;
       }) => {
         if ([...users.values()].some((u) => u.email === data.email)) {
@@ -157,6 +179,7 @@ export function createFakePrisma() {
         const user: FakeUser = {
           id: randomUUID(),
           isActive: true,
+          sessionVersion: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
           ...data,

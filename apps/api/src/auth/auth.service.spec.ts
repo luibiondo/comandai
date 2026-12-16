@@ -20,7 +20,10 @@ describe('AuthService', () => {
   const tokenFindUnique = vi.fn();
   const tokenCreate = vi.fn();
   const tokenUpdateMany = vi.fn();
+  // lockUserSession (SELECT ... FOR SHARE): versão de sessão e status do usuário.
+  const queryRaw = vi.fn();
   const prisma = {
+    $queryRaw: queryRaw,
     user: { findUnique: userFindUnique },
     refreshToken: {
       findUnique: tokenFindUnique,
@@ -46,6 +49,7 @@ describe('AuthService', () => {
     email: 'ana@exemplo.com',
     role: 'EMPLOYEE' as const,
     isActive: true,
+    sessionVersion: 3,
     passwordHash,
   });
 
@@ -69,6 +73,7 @@ describe('AuthService', () => {
     vi.resetAllMocks();
     tokenCreate.mockResolvedValue({});
     tokenUpdateMany.mockResolvedValue({ count: 1 });
+    queryRaw.mockResolvedValue([{ session_version: 3, is_active: true }]);
   });
 
   describe('login', () => {
@@ -86,10 +91,11 @@ describe('AuthService', () => {
         email: 'ana@exemplo.com',
         role: 'EMPLOYEE',
       });
-      const payload = await jwt.verifyAsync<{ sub: string }>(
+      const payload = await jwt.verifyAsync<{ sub: string; ver: number }>(
         result.accessToken,
       );
       expect(payload.sub).toBe(user().id);
+      expect(payload.ver).toBe(3);
     });
 
     it('guarda só o hash do refresh token, com a validade configurada', async () => {
@@ -133,6 +139,15 @@ describe('AuthService', () => {
       );
     });
 
+    it('recusa se as sessões foram revogadas entre conferir a senha e emitir', async () => {
+      userFindUnique.mockResolvedValue(user());
+      queryRaw.mockResolvedValue([{ session_version: 4, is_active: true }]);
+      await expect(
+        service.login('ana@exemplo.com', 'senha-correta'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(tokenCreate).not.toHaveBeenCalled();
+    });
+
     it('recusa usuário desativado', async () => {
       userFindUnique.mockResolvedValue({ ...user(), isActive: false });
       await expect(
@@ -158,10 +173,11 @@ describe('AuthService', () => {
       expect(data.familyId).toBe(storedToken().familyId);
       expect(result.refreshToken).not.toBe('token-atual');
       expect(data.tokenHash).toBe(hashRefreshToken(result.refreshToken));
-      const payload = await jwt.verifyAsync<{ sub: string }>(
+      const payload = await jwt.verifyAsync<{ sub: string; ver: number }>(
         result.accessToken,
       );
       expect(payload.sub).toBe(user().id);
+      expect(payload.ver).toBe(3);
     });
 
     it('recusa token desconhecido', async () => {
@@ -231,6 +247,20 @@ describe('AuthService', () => {
         where: { familyId: storedToken().familyId, revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+      expect(tokenCreate).not.toHaveBeenCalled();
+    });
+
+    it('trava o usuário antes de mexer no token e recusa se ele foi desativado', async () => {
+      tokenFindUnique.mockResolvedValue(storedToken());
+      queryRaw.mockResolvedValue([{ session_version: 3, is_active: false }]);
+
+      await expect(service.refresh('token-atual')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(String(queryRaw.mock.calls[0][0].join('?'))).toContain(
+        'FOR SHARE',
+      );
+      expect(tokenUpdateMany).not.toHaveBeenCalled();
       expect(tokenCreate).not.toHaveBeenCalled();
     });
 

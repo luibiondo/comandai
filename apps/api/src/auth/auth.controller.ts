@@ -98,7 +98,9 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({
     login: {
-      getTracker: (req) => `me-password:${(req.user as AuthUser).id}`,
+      // req.user vem do JwtAuthGuard; se faltar, cai no IP para nunca lançar aqui.
+      getTracker: (req) =>
+        `me-password:${(req.user as AuthUser | undefined)?.id ?? req.ip}`,
     },
   })
   @ApiBearerAuth()

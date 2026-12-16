@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { AuthService } from '../src/auth/auth.service.js';
 import { verifyPassword } from '../src/auth/password.js';
 import { createTestApp, loginAs, PASSWORD } from './support/app.js';
 import {
@@ -9,6 +10,7 @@ import {
   type Fixture,
 } from './support/db.js';
 import { uuidv7 } from './support/ids.js';
+import { holdTransaction } from './support/locks.js';
 
 /*
  * POST /auth/login tem limite de 5 tentativas por minuto por IP + e-mail, e o
@@ -86,6 +88,20 @@ describe('Equipe, gestão (e2e)', () => {
         where: { userId: fx.a.employee.id, revokedAt: null },
       });
       expect(live).toBe(0);
+    });
+
+    it('reativar não ressuscita o access token emitido antes da desativação', async () => {
+      const before = await loginAs(app, fx.a.employee.email);
+      for (const isActive of [false, true]) {
+        const res = await call('patch', `/users/${fx.a.employee.id}`, admin(), {
+          isActive,
+        });
+        expect(res.status).toBe(200);
+      }
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${before}`)
+        .expect(401);
     });
 
     it('reativar volta a permitir o acesso', async () => {
@@ -188,6 +204,87 @@ describe('Equipe, gestão (e2e)', () => {
   });
 
   describe('POST /users/:id/password', () => {
+    it('o access token emitido antes do reset deixa de valer na hora', async () => {
+      const before = await loginAs(app, fx.a.employee.email);
+      const res = await call(
+        'post',
+        `/users/${fx.a.employee.id}/password`,
+        admin(),
+        { password: 'senha-nova-do-garcom' },
+      );
+      expect(res.status).toBe(204);
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${before}`)
+        .expect(401);
+      // Token novo (com a versão atual) funciona.
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set(
+          'Authorization',
+          `Bearer ${await loginAs(app, fx.a.employee.email)}`,
+        )
+        .expect(200);
+    });
+
+    describe('refresh concorrente com o reset', () => {
+      // Segura a linha do usuário para enfileirar as duas requisições numa ordem conhecida.
+      const holdUserRow = () =>
+        holdTransaction(
+          (tx) =>
+            tx.$queryRaw`SELECT id FROM users WHERE id = ${fx.a.employee.id}::uuid FOR UPDATE`,
+        );
+      const resetPassword = async () =>
+        call('post', `/users/${fx.a.employee.id}/password`, admin(), {
+          password: 'senha-nova-do-garcom',
+        });
+      const liveTokens = () =>
+        testPrisma.refreshToken.count({
+          where: { userId: fx.a.employee.id, revokedAt: null },
+        });
+
+      it('refresh na frente: o token que ele emitiu é revogado pelo reset', async () => {
+        const session = await app
+          .get(AuthService)
+          .issueSession(fx.a.employee.id);
+        const hold = await holdUserRow();
+
+        const refreshing = refresh(session.refreshToken).then((r) => r);
+        await hold.waitUntilBlocking(1);
+        const resetting = resetPassword().then((r) => r);
+        await hold.waitUntilBlocking(2);
+        await hold.commit();
+
+        const [refreshed, reset] = await Promise.all([refreshing, resetting]);
+        expect(reset.status).toBe(204);
+        expect(refreshed.status).toBe(200);
+        expect(await liveTokens()).toBe(0);
+        await refresh(refreshed.body.refreshToken).expect(401);
+        await request(app.getHttpServer())
+          .get('/auth/me')
+          .set('Authorization', `Bearer ${refreshed.body.accessToken}`)
+          .expect(401);
+      });
+
+      it('reset na frente: o refresh que esperava dá 401', async () => {
+        const session = await app
+          .get(AuthService)
+          .issueSession(fx.a.employee.id);
+        const hold = await holdUserRow();
+
+        const resetting = resetPassword().then((r) => r);
+        await hold.waitUntilBlocking(1);
+        const refreshing = refresh(session.refreshToken).then((r) => r);
+        await hold.waitUntilBlocking(2);
+        await hold.commit();
+
+        const [reset, refreshed] = await Promise.all([resetting, refreshing]);
+        expect(reset.status).toBe(204);
+        expect(refreshed.status).toBe(401);
+        expect(await liveTokens()).toBe(0);
+      });
+    });
+
     it('204: a senha nova vale, a antiga não, e as sessões antigas caem', async () => {
       const old = await realLogin(fx.a.employee.email).expect(200);
 

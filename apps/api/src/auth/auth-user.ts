@@ -11,6 +11,8 @@ export interface AuthUser {
 
 export interface JwtPayload {
   sub: string;
+  /** `sessionVersion` do usuário na emissão; o token deixa de valer quando ela muda. */
+  ver: number;
 }
 
 /** Campos carregados do banco a cada requisição autenticada. */
@@ -21,6 +23,7 @@ export const authUserSelect = {
   email: true,
   role: true,
   isActive: true,
+  sessionVersion: true,
 } as const;
 
 export function toAuthUser(user: AuthUser): AuthUser {

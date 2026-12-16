@@ -19,7 +19,7 @@ import {
   hashRefreshToken,
   REFRESH_TOKEN_REUSE_GRACE_MS,
 } from './refresh-token.js';
-import { revokeAllSessions } from './sessions.js';
+import { lockUserSession, revokeAllSessions } from './sessions.js';
 
 const INVALID_SESSION = 'Sessão inválida ou expirada; faça login novamente';
 
@@ -63,20 +63,41 @@ export class AuthService {
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
 
-    const tokens = await this.issueSession(user.id);
+    // expectedVersion: se as sessões foram revogadas (senha trocada, usuário desativado)
+    // entre a conferência da senha e a emissão, não abre sessão com a senha antiga.
+    const tokens = await this.issueSession(user.id, {
+      expectedVersion: user.sessionVersion,
+    });
     return { ...tokens, user: toAuthUser(user) };
   }
 
   /**
    * Abre uma sessão nova: uma família nova de refresh tokens (uma "sessão" por
-   * dispositivo) e o primeiro par de tokens dela. Passe `db` para emitir dentro
-   * de uma transação.
+   * dispositivo) e o primeiro par de tokens dela, com o access token na versão de
+   * sessão atual do usuário. Trava a linha do usuário (`FOR SHARE`) para serializar
+   * com `revokeAllSessions`. Passe `tx` para emitir dentro de uma transação
+   * existente e `expectedVersion` para recusar (401) se as sessões do usuário foram
+   * revogadas depois dessa versão.
    */
   issueSession(
     userId: string,
-    db: Prisma.TransactionClient = this.prisma,
+    options: {
+      tx?: Prisma.TransactionClient;
+      expectedVersion?: number;
+    } = {},
   ): Promise<TokenResponse> {
-    return this.issueTokens(userId, randomUUID(), db);
+    const issue = async (tx: Prisma.TransactionClient) => {
+      const state = await lockUserSession(tx, userId);
+      if (
+        !state?.isActive ||
+        (options.expectedVersion !== undefined &&
+          state.sessionVersion !== options.expectedVersion)
+      ) {
+        throw new UnauthorizedException(INVALID_SESSION);
+      }
+      return this.issueTokens(userId, randomUUID(), tx, state.sessionVersion);
+    };
+    return options.tx ? issue(options.tx) : this.prisma.$transaction(issue);
   }
 
   /**
@@ -107,7 +128,7 @@ export class AuthService {
       });
       if (count !== 1) throw invalidCurrentPassword();
       await revokeAllSessions(tx, userId);
-      return this.issueSession(userId, tx);
+      return this.issueSession(userId, { tx });
     });
   }
 
@@ -138,6 +159,13 @@ export class AuthService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // Trava o usuário antes de mexer no token: serializa com revokeAllSessions
+      // (desativar, trocar ou redefinir senha). Se a revogação vier depois, ela espera
+      // este commit e revoga o token emitido aqui; se vier antes, o token já está
+      // revogado e o UPDATE condicional abaixo não acha nada.
+      const state = await lockUserSession(tx, stored.userId);
+      if (!state?.isActive) throw new UnauthorizedException(INVALID_SESSION);
+
       // Condicional em revokedAt: se a sessão foi revogada no meio do caminho (logout ou
       // reuso detectado em paralelo), não emite token novo. Guarda o horário do primeiro uso.
       const { count } = await tx.refreshToken.updateMany({
@@ -146,7 +174,12 @@ export class AuthService {
       });
       if (count !== 1) throw new UnauthorizedException(INVALID_SESSION);
 
-      return this.issueTokens(stored.userId, stored.familyId, tx);
+      return this.issueTokens(
+        stored.userId,
+        stored.familyId,
+        tx,
+        state.sessionVersion,
+      );
     });
   }
 
@@ -162,6 +195,7 @@ export class AuthService {
     userId: string,
     familyId: string,
     db: Prisma.TransactionClient,
+    sessionVersion: number,
   ): Promise<TokenResponse> {
     const refreshToken = generateRefreshToken();
     await db.refreshToken.create({
@@ -173,7 +207,7 @@ export class AuthService {
       },
     });
 
-    const payload: JwtPayload = { sub: userId };
+    const payload: JwtPayload = { sub: userId, ver: sessionVersion };
     return {
       accessToken: await this.jwt.signAsync(payload),
       refreshToken,

@@ -53,7 +53,11 @@ export class JwtAuthGuard implements CanActivate {
       where: { id: payload.sub },
       select: authUserSelect,
     });
-    if (!user?.isActive) throw new UnauthorizedException();
+    // `ver` diferente: as sessões do usuário foram revogadas depois da emissão
+    // (desativado, senha trocada ou redefinida).
+    if (!user?.isActive || payload.ver !== user.sessionVersion) {
+      throw new UnauthorizedException();
+    }
 
     request.user = toAuthUser(user);
     return true;

@@ -82,7 +82,11 @@ describe('Troca da própria senha (e2e)', () => {
       .expect(200);
     await refresh(res.body.refreshToken).expect(200);
 
-    // As sessões anteriores (inclusive a deste aparelho) caem.
+    // As sessões anteriores (inclusive a deste aparelho) caem, e o access token antigo também.
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${thisDevice.body.accessToken}`)
+      .expect(401);
     await refresh(thisDevice.body.refreshToken).expect(401);
     await refresh(otherDevice.body.refreshToken).expect(401);
 

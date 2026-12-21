@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { verifyPassword } from '../src/auth/password.js';
+import { errorResponseSchema } from '../src/common/domain-error.js';
 import { createTestApp, loginAs, PASSWORD } from './support/app.js';
 import {
   resetDb,
@@ -122,7 +123,11 @@ describe('Troca da própria senha (e2e)', () => {
     for (let i = 0; i < 5; i++) {
       expect((await changePassword(token, body)).status).toBe(400);
     }
-    expect((await changePassword(token, body)).status).toBe(429);
+    const limited = await changePassword(token, body);
+    expect(limited.status).toBe(429);
+    expect(errorResponseSchema.parse(limited.body).code).toBe(
+      'TOO_MANY_REQUESTS',
+    );
 
     // O limite é por usuário: outro usuário no mesmo IP não é afetado.
     const other = await loginAs(app, fx.a.employee.email);

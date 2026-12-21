@@ -23,7 +23,8 @@ import { normalizeEmail } from './password.js';
         verifyOptions: { algorithms: ['HS256'] },
       }),
     }),
-    // Só a rota de login usa o ThrottlerGuard. O limite é por IP + e-mail: vários garçons
+    // Só login, signup e me/password usam o ApiThrottlerGuard (subclasse do ThrottlerGuard
+    // com 429 no formato ErrorResponse). No login o limite é por IP + e-mail: vários garçons
     // no mesmo Wi-Fi não se bloqueiam, mas cada conta aguenta só 5 tentativas por minuto.
     ThrottlerModule.forRoot({
       throttlers: [

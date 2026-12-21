@@ -26,6 +26,7 @@ export const ERROR_CODES = [
   'INVALID_CURRENT_PASSWORD',
   'INVALID_RANGE',
   'LAST_ADMIN',
+  'TOO_MANY_REQUESTS',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

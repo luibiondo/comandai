@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { errorResponseSchema } from '../src/common/domain-error.js';
 import { createTestApp, PASSWORD } from './support/app.js';
 import { resetDb, seedFixture, testPrisma } from './support/db.js';
 
@@ -103,7 +104,11 @@ describe('Cadastro de restaurante: limite de tentativas (e2e)', () => {
         .post('/auth/signup')
         .send({ ...body(), password: '1' });
     for (let i = 0; i < 3; i++) expect((await send()).status).toBe(400);
-    expect((await send()).status).toBe(429);
+    const limited = await send();
+    expect(limited.status).toBe(429);
+    expect(errorResponseSchema.parse(limited.body).code).toBe(
+      'TOO_MANY_REQUESTS',
+    );
   });
 
   it('o limite do signup não altera o do login (5 por minuto)', async () => {

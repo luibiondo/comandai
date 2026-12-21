@@ -40,13 +40,13 @@ export class JwtAuthGuard implements CanActivate {
       .switchToHttp()
       .getRequest<Request & { user?: AuthUser }>();
     const token = extractBearerToken(request.headers.authorization);
-    if (!token) throw new UnauthorizedException();
+    if (!token) throw notAuthenticated();
 
     let payload: JwtPayload;
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(token);
     } catch {
-      throw new UnauthorizedException();
+      throw notAuthenticated();
     }
 
     const user = await this.prisma.user.findUnique({
@@ -56,13 +56,16 @@ export class JwtAuthGuard implements CanActivate {
     // `ver` diferente: as sessões do usuário foram revogadas depois da emissão
     // (desativado, senha trocada ou redefinida).
     if (!user?.isActive || payload.ver !== user.sessionVersion) {
-      throw new UnauthorizedException();
+      throw notAuthenticated();
     }
 
     request.user = toAuthUser(user);
     return true;
   }
 }
+
+/** Com mensagem, o corpo sai completo no formato `ErrorResponse` (`error` incluso). */
+const notAuthenticated = () => new UnauthorizedException('Não autenticado');
 
 function extractBearerToken(header: string | undefined): string | undefined {
   const [type, token] = header?.split(' ') ?? [];

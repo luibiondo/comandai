@@ -331,4 +331,24 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
       'at',
     ]);
   });
+
+  it('429 das rotas com limite e LAST_ADMIN documentados com ErrorResponse', () => {
+    for (const [path, method] of [
+      ['/auth/login', 'post'],
+      ['/auth/signup', 'post'],
+      ['/auth/me/password', 'patch'],
+    ] as const) {
+      const response = doc.paths[path][method].responses['429'];
+      expect(JSON.stringify(response), path).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+      expect(response.description, path).toContain('TOO_MANY_REQUESTS');
+    }
+    expect(doc.components.schemas.ErrorResponse.properties.code.enum).toEqual(
+      expect.arrayContaining(['LAST_ADMIN', 'TOO_MANY_REQUESTS']),
+    );
+    expect(
+      doc.paths['/users/{id}'].patch.responses['409'].description,
+    ).toContain('LAST_ADMIN');
+  });
 });

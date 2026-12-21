@@ -19,7 +19,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { errorResponseSchema } from '../common/domain-error.js';
 import type { AuthUser } from './auth-user.js';
 import {
@@ -38,6 +38,7 @@ import {
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
+import { ApiThrottlerGuard } from './guards/throttler.guard.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -45,21 +46,26 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ApiThrottlerGuard)
   @SkipThrottle({ signup: true })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ standardSchema: loginResponseSchema })
-  @ApiUnauthorizedResponse({ description: 'E-mail ou senha inválidos' })
+  @ApiUnauthorizedResponse({
+    standardSchema: errorResponseSchema,
+    description: 'E-mail ou senha inválidos',
+  })
   @ApiTooManyRequestsResponse({
-    description: 'Muitas tentativas para este e-mail; aguarde 1 minuto',
+    standardSchema: errorResponseSchema,
+    description:
+      'Muitas tentativas para este e-mail (`TOO_MANY_REQUESTS`); aguarde 1 minuto',
   })
   login(@Body({ schema: loginSchema }) body: LoginInput) {
     return this.authService.login(body.email, body.password);
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ApiThrottlerGuard)
   @SkipThrottle({ login: true })
   @Post('signup')
   @ApiCreatedResponse({
@@ -77,7 +83,8 @@ export class AuthController {
   })
   @ApiTooManyRequestsResponse({
     standardSchema: errorResponseSchema,
-    description: 'Mais de 3 cadastros na última hora neste IP',
+    description:
+      'Mais de 3 cadastros na última hora neste IP (`TOO_MANY_REQUESTS`)',
   })
   signup(@Body({ schema: signupRequestSchema }) body: SignupRequest) {
     return this.authService.signup(body);
@@ -91,6 +98,7 @@ export class AuthController {
     description: 'Par novo de tokens. O refresh token enviado deixa de valer.',
   })
   @ApiUnauthorizedResponse({
+    standardSchema: errorResponseSchema,
     description:
       'Refresh token inválido, expirado, revogado ou reutilizado (neste caso a sessão inteira é revogada)',
   })
@@ -116,7 +124,7 @@ export class AuthController {
   @Get('me')
   @ApiBearerAuth()
   @ApiOkResponse({ standardSchema: authUserSchema })
-  @ApiUnauthorizedResponse()
+  @ApiUnauthorizedResponse({ standardSchema: errorResponseSchema })
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
   }
@@ -125,7 +133,7 @@ export class AuthController {
   // Mesmo limite do login (5 por minuto), mas contado por usuário: impede adivinhar
   // a senha atual com um access token roubado. Roda depois do JwtAuthGuard global,
   // então request.user já está preenchido.
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ApiThrottlerGuard)
   @SkipThrottle({ signup: true })
   @Throttle({
     login: {
@@ -147,7 +155,9 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({ standardSchema: errorResponseSchema })
   @ApiTooManyRequestsResponse({
-    description: 'Muitas tentativas para este usuário; aguarde 1 minuto',
+    standardSchema: errorResponseSchema,
+    description:
+      'Muitas tentativas para este usuário (`TOO_MANY_REQUESTS`); aguarde 1 minuto',
   })
   changeOwnPassword(
     @CurrentUser() user: AuthUser,

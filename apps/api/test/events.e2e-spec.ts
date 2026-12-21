@@ -1,6 +1,7 @@
 import { request as httpRequest, type ClientRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { SSE_HEARTBEAT_MS } from '../src/events/tab-events.js';
 import { createTestApp, loginAs } from './support/app.js';
@@ -319,6 +320,58 @@ describe('Tempo real: GET /events (e2e)', () => {
     await http().get('/events').expect(401);
     const sse = await listen();
     expect(sse.status).toBe(401);
+  });
+});
+
+describe('Tempo real: expiração do token (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    await app.listen(0, '127.0.0.1');
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await testPrisma.$disconnect();
+  });
+
+  it('o stream termina quando o access token expira', async () => {
+    const fx = await seedFixture();
+    const user = await testPrisma.user.findUniqueOrThrow({
+      where: { email: fx.a.employee.email },
+    });
+    const bearer = await app
+      .get(JwtService)
+      .signAsync({ sub: user.id, ver: user.sessionVersion }, { expiresIn: 1 });
+    const { port } = app.getHttpServer().address() as AddressInfo;
+    const req = httpRequest(`http://127.0.0.1:${port}/events`, {
+      headers: { Authorization: `Bearer ${bearer}` },
+    });
+    req.on('error', () => undefined);
+    try {
+      const startedAt = Date.now();
+      const endedAt = await new Promise<number>((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error('o stream não terminou após o exp')),
+          WAIT_MS,
+        );
+        req.on('response', (res) => {
+          expect(res.statusCode).toBe(200);
+          res.resume();
+          res.on('error', () => undefined);
+          res.on('end', () => {
+            clearTimeout(timer);
+            resolve(Date.now());
+          });
+        });
+        req.end();
+      });
+      expect(endedAt - startedAt).toBeLessThan(2_500);
+    } finally {
+      req.destroy();
+    }
   });
 });
 

@@ -38,7 +38,7 @@ export class JwtAuthGuard implements CanActivate {
 
     const request = context
       .switchToHttp()
-      .getRequest<Request & { user?: AuthUser }>();
+      .getRequest<Request & { user?: AuthUser; accessTokenExp?: number }>();
     const token = extractBearerToken(request.headers.authorization);
     if (!token) throw notAuthenticated();
 
@@ -60,6 +60,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     request.user = toAuthUser(user);
+    request.accessTokenExp = payload.exp;
     return true;
   }
 }

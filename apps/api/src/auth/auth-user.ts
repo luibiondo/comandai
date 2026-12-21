@@ -13,6 +13,8 @@ export interface JwtPayload {
   sub: string;
   /** `sessionVersion` do usuário na emissão; o token deixa de valer quando ela muda. */
   ver: number;
+  /** Expiração do token (segundos desde a época), preenchida pelo `JwtService` ao assinar. */
+  exp?: number;
 }
 
 /** Campos carregados do banco a cada requisição autenticada. */

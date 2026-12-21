@@ -87,7 +87,7 @@ Rotas do portal web (apenas `ADMIN`, salvo onde indicado):
 
 `WEB_ORIGINS` (no `.env`) lista as origens do portal liberadas no CORS, separadas por vírgula (padrão `http://localhost:3000`).
 
-`GET /events` é um stream SSE autenticado por `Authorization: Bearer`. Como `EventSource` não envia cabeçalhos, o portal deve usar `fetch` com leitura do stream. Cada evento (`tab.opened`, `tab.updated`, `tab.items_added`, `tab.item_canceled`, `tab.closed`, `tab.canceled`, `tab.reopened`) traz só `{ type, tabId, at }`: busque o detalhe em `GET /tabs/:id`. Há um comentário de heartbeat a cada 25 s. Os eventos ficam em memória, então rode uma única instância da API por enquanto.
+`GET /events` é um stream SSE autenticado por `Authorization: Bearer`. Como `EventSource` não envia cabeçalhos, o portal deve usar `fetch` com leitura do stream. Cada evento (`tab.opened`, `tab.updated`, `tab.items_added`, `tab.item_canceled`, `tab.closed`, `tab.canceled`, `tab.reopened`) traz só `{ type, tabId, at }`: busque o detalhe em `GET /tabs/:id`. Há um comentário de heartbeat a cada 25 s. O servidor encerra o stream quando o access token expira, então o cliente deve reconectar com um token novo. Os eventos ficam em memória, então rode uma única instância da API por enquanto.
 
 Para alterar o banco, edite `apps/api/prisma/schema.prisma` e rode `npm run db:migrate -- --name <descricao>`.
 

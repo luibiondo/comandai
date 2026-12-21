@@ -8,8 +8,9 @@ import {
   ApiUnauthorizedResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
-import { interval, map, merge, type Observable } from 'rxjs';
+import { interval, map, merge, takeUntil, timer, type Observable } from 'rxjs';
 import type { AuthUser } from '../auth/auth-user.js';
+import { AccessTokenExp } from '../auth/decorators/access-token-exp.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import {
   SSE_HEARTBEAT_MS,
@@ -29,12 +30,14 @@ export class EventsController {
   /**
    * Stream SSE com as alterações de comanda do restaurante de quem chama (D17).
    * O intervalo do heartbeat é por conexão e some quando o cliente desconecta.
+   * O stream termina quando o access token de quem chamou expira (o cliente
+   * reconecta com um token novo); sem isso ele sobreviveria ao token.
    */
   @Sse()
   @ApiOperation({
     summary: 'Alterações de comanda em tempo real (SSE)',
     description:
-      'Cada alteração chega como `event: <type>` + `data: TabEvent` (JSON). A cada 25 s vai um comentário (`: heartbeat`) para manter a conexão viva. Autenticação pelo header `Authorization` (use `fetch` com stream, não `EventSource`).',
+      'Cada alteração chega como `event: <type>` + `data: TabEvent` (JSON). A cada 25 s vai um comentário (`: heartbeat`) para manter a conexão viva. Autenticação pelo header `Authorization` (use `fetch` com stream, não `EventSource`). O servidor encerra o stream quando o access token expira: reconecte com um token novo.',
   })
   @ApiProduces('text/event-stream')
   @ApiOkResponse({
@@ -52,13 +55,20 @@ export class EventsController {
       'application/json': { schema: { $ref: getSchemaPath('ErrorResponse') } },
     },
   })
-  events(@CurrentUser() user: AuthUser): Observable<MessageEvent> {
+  events(
+    @CurrentUser() user: AuthUser,
+    @AccessTokenExp() exp: number | undefined,
+  ): Observable<MessageEvent> {
     const tabEvents = this.stream
       .forRestaurant(user.restaurantId)
       .pipe(map((event): MessageEvent => ({ type: event.type, data: event })));
     const heartbeat = interval(this.heartbeatMs).pipe(
       map((): MessageEvent => ({ comment: 'heartbeat' })),
     );
-    return merge(tabEvents, heartbeat);
+    const stream = merge(tabEvents, heartbeat);
+    if (exp === undefined) return stream;
+    // `setTimeout` estoura acima de 2^31 - 1 ms (~24 dias): limita o prazo.
+    const msLeft = Math.min(Math.max(exp * 1000 - Date.now(), 0), 2 ** 31 - 1);
+    return stream.pipe(takeUntil(timer(msLeft)));
   }
 }

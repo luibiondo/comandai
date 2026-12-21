@@ -249,6 +249,33 @@ describe('Equipe, gestão (e2e)', () => {
       });
     });
 
+    it('o lock dos ADMINs não bloqueia inserts com FK (FOR KEY SHARE de refresh token, comanda...)', async () => {
+      await testPrisma.user.update({
+        where: { id: fx.a.employee.id },
+        data: { role: 'ADMIN' },
+      });
+      // `FOR KEY SHARE` é o lock que um INSERT com FK para `users` toma na linha
+      // referenciada; ele não pode esperar o lock de serialização dos rebaixamentos.
+      const hold = await holdTransaction(
+        (tx) =>
+          tx.$queryRaw`SELECT id FROM users WHERE restaurant_id = ${fx.a.id}::uuid AND role = 'ADMIN' ORDER BY id FOR KEY SHARE`,
+      );
+      try {
+        const patch = call('patch', `/users/${fx.a.employee.id}`, admin(), {
+          role: 'EMPLOYEE',
+        }).then((r) => r.status);
+        const outcome = await Promise.race([
+          patch,
+          new Promise<string>((resolve) =>
+            setTimeout(() => resolve('bloqueado'), 1_500),
+          ),
+        ]);
+        expect(outcome).toBe(200);
+      } finally {
+        await hold.commit();
+      }
+    });
+
     it('403 para EMPLOYEE, sem alterar nada', async () => {
       const res = await call(
         'patch',

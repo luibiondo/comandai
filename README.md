@@ -6,7 +6,7 @@ Controle de produtos e comandas para restaurantes: portal web para o caixa/dono 
 
 | Camada | Tecnologia |
 |---|---|
-| API | NestJS + TypeScript (Prisma em breve) |
+| API | NestJS + TypeScript + Prisma |
 | Web (admin) | Next.js (App Router) + TypeScript |
 | Mobile (garçom) | Flutter |
 | Banco | PostgreSQL 17 |
@@ -68,6 +68,26 @@ Rotas do app do garçom (todas exigem `Authorization: Bearer`; detalhes e schema
 | `POST /tabs/:id/items/:itemId/cancel` | Cancelar item (garçom: até 5 min) |
 | `POST /tabs/:id/close` | Fechar comanda |
 | `POST /tabs/:id/cancel` | Cancelar comanda |
+
+Rotas do portal web (apenas `ADMIN`, salvo onde indicado):
+
+| Rota | Uso |
+|---|---|
+| `POST /auth/signup` | Público: cria restaurante e primeiro admin (3 por hora por IP) |
+| `PATCH /restaurant` | Nome, taxa de serviço, fuso e hora de corte do dia |
+| `GET\|POST /categories`, `PATCH\|DELETE /categories/:id` | Categorias do cardápio |
+| `GET\|POST /products`, `PATCH /products/:id` | Produtos (desativam, não são excluídos) |
+| `POST /dining-tables`, `PATCH /dining-tables/:id` | Mesas (`GET` aceita `includeInactive`) |
+| `PATCH /users/:id`, `POST /users/:id/password` | Equipe: editar, desativar e redefinir senha |
+| `PATCH /auth/me/password` | Todos: trocar a própria senha |
+| `GET /tabs?status=CLOSED&closedFrom=&closedTo=` | Histórico por período de fechamento (todos) |
+| `POST /tabs/:id/reopen` | Reabrir comanda fechada (com motivo) |
+| `GET /reports/sales?from=&to=` | Vendas por dia, produto e garçom (datas `YYYY-MM-DD` no fuso do restaurante) |
+| `GET /events` | Todos: eventos de comanda em tempo real (SSE) |
+
+`WEB_ORIGINS` (no `.env`) lista as origens do portal liberadas no CORS, separadas por vírgula (padrão `http://localhost:3000`).
+
+`GET /events` é um stream SSE autenticado por `Authorization: Bearer`. Como `EventSource` não envia cabeçalhos, o portal deve usar `fetch` com leitura do stream. Cada evento (`tab.opened`, `tab.updated`, `tab.items_added`, `tab.item_canceled`, `tab.closed`, `tab.canceled`, `tab.reopened`) traz só `{ type, tabId, at }`: busque o detalhe em `GET /tabs/:id`. Há um comentário de heartbeat a cada 25 s. Os eventos ficam em memória, então rode uma única instância da API por enquanto.
 
 Para alterar o banco, edite `apps/api/prisma/schema.prisma` e rode `npm run db:migrate -- --name <descricao>`.
 

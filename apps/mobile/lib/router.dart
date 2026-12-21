@@ -30,7 +30,7 @@ abstract final class Routes {
 
 /// Para onde a sessão manda quem está em [location] (`null` = fica).
 String? redirectFor(SessionState session, String location) => switch (session) {
-      Unknown() => location == Routes.splash ? null : Routes.splash,
+      Unknown() || Offline() => location == Routes.splash ? null : Routes.splash,
       SignedOut() => location == Routes.login ? null : Routes.login,
       SignedIn() => location == Routes.login || location == Routes.splash
           ? Routes.floor

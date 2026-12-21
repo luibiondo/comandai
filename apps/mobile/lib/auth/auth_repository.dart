@@ -19,6 +19,10 @@ class AuthRepository {
   final TokenStore _store;
   String? _access;
 
+  /// Muda a cada login, logout ou limpeza. Um refresh que volta depois de
+  /// um logout vê a mudança e não grava nada (não ressuscita a sessão).
+  int _epoch = 0;
+
   String? get accessToken => _access;
 
   Future<Me> login(String email, String password) async {
@@ -26,6 +30,7 @@ class AuthRepository {
       final r = await _api.auth.authControllerLogin(
         body: LoginRequest(email: email, password: password),
       );
+      _epoch++;
       await _store.writeRefresh(r.refreshToken);
       _access = r.accessToken;
       return r.user;
@@ -35,32 +40,40 @@ class AuthRepository {
   }
 
   /// Renova o access token com o refresh salvo. `false` se não há refresh
-  /// salvo ou se a API recusou (o token é apagado). Sem rede lança
-  /// [NetworkFailure] e mantém o token.
+  /// salvo (sem chamar a rede). Refresh recusado lança
+  /// [UnauthenticatedFailure] (token apagado); sem rede ou 5xx lança o
+  /// [ApiFailure] e mantém o token.
   Future<bool> restore() async {
     if (await _store.readRefresh() == null) return false;
-    try {
-      await refresh();
-      return true;
-    } on UnauthenticatedFailure {
-      return false;
-    }
+    await refresh();
+    return true;
   }
 
   /// `POST /auth/refresh`: grava o refresh novo (rotação) e devolve o
   /// access token novo. Refresh ausente ou recusado (401/400) apaga o
   /// token e lança [UnauthenticatedFailure].
   Future<String> refresh() async {
+    final epoch = _epoch;
     final token = await _store.readRefresh();
     if (token == null) throw const UnauthenticatedFailure();
     try {
       final r = await _api.auth.authControllerRefresh(
         body: RefreshTokenRequest(refreshToken: token),
       );
+      // Logout (ou outra limpeza) enquanto o refresh estava no ar: descarta.
+      if (epoch != _epoch) throw const UnauthenticatedFailure();
+      // A API já invalidou `token` (rotação). Se esta gravação falhar ou o
+      // app morrer entre a resposta e a gravação, o token antigo continua
+      // salvo: reapresentá-lo em até 30 s é aceito pela janela de reuso da
+      // API (devolve um par novo), então a sessão sobrevive. Depois disso a
+      // família é revogada e o garçom entra de novo.
       await _store.writeRefresh(r.refreshToken);
       _access = r.accessToken;
       return r.accessToken;
+    } on UnauthenticatedFailure {
+      rethrow;
     } catch (e) {
+      if (epoch != _epoch) throw const UnauthenticatedFailure();
       final f = toApiFailure(e);
       if (f is ApiError && (f.status == 401 || f.status == 400)) {
         await clear();
@@ -89,8 +102,14 @@ class AuthRepository {
   /// rede é ignorada: o aparelho sai de qualquer jeito.
   Future<void> logout() async {
     _access = null;
-    final token = await _store.readRefresh();
-    await _store.writeRefresh(null);
+    _epoch++;
+    final String? token;
+    try {
+      token = await _store.readRefresh();
+      await _store.writeRefresh(null);
+    } catch (_) {
+      return; // storage indisponível: a sessão em memória já acabou
+    }
     if (token == null) return;
     try {
       await _api.auth.authControllerLogout(
@@ -101,10 +120,14 @@ class AuthRepository {
     }
   }
 
-  /// Apaga os tokens sem chamar a API.
+  /// Apaga os tokens sem chamar a API. Falha do storage (ex.: Keystore)
+  /// é engolida: a sessão em memória acaba de qualquer jeito.
   Future<void> clear() async {
     _access = null;
-    await _store.writeRefresh(null);
+    _epoch++;
+    try {
+      await _store.writeRefresh(null);
+    } catch (_) {}
   }
 }
 

@@ -17,6 +17,11 @@ void main() {
     expect(redirectFor(const Unknown(), Routes.splash), isNull);
   });
 
+  test('Offline fica no splash', () {
+    expect(redirectFor(const Offline('x'), Routes.tabs), Routes.splash);
+    expect(redirectFor(const Offline('x'), Routes.splash), isNull);
+  });
+
   test('SignedOut vai para o login', () {
     expect(redirectFor(const SignedOut(), Routes.tab('x')), Routes.login);
     expect(redirectFor(const SignedOut(), Routes.login), isNull);

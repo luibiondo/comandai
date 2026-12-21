@@ -77,19 +77,29 @@ class AuthInterceptor extends Interceptor {
   }
 
   Future<String> _refreshOnce() {
+    // Depois de um logout, 401 atrasada não renova nem vira aviso.
+    if (_session.isSignedOut) {
+      return Future.error(const UnauthenticatedFailure());
+    }
     final inflight = _inflight;
     if (inflight != null) return inflight.future;
     final completer = _inflight = Completer<String>();
     unawaited(() async {
       try {
-        completer.complete(await _session.refreshAccess());
-      } on UnauthenticatedFailure catch (f) {
-        await _session.expire();
-        completer.completeError(f);
-      } catch (e) {
-        completer.completeError(toApiFailure(e));
-      } finally {
+        final token = await _session.refreshAccess();
         _inflight = null;
+        completer.complete(token);
+      } on UnauthenticatedFailure catch (f) {
+        // Libera quem espera antes de mexer no storage: se o expire falhar
+        // (ex.: Keystore), ninguém fica pendurado.
+        _inflight = null;
+        completer.completeError(f);
+        try {
+          await _session.expire();
+        } catch (_) {}
+      } catch (e) {
+        _inflight = null;
+        completer.completeError(toApiFailure(e));
       }
     }());
     return completer.future;

@@ -57,17 +57,19 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
-    test('refresh recusado (401) apaga o token e fica SignedOut', () async {
+    test('refresh recusado (401) apaga o token e vai ao login com aviso',
+        () async {
       store.refresh = 'r1';
       adapter.handler = (o) => FakeReply(401, errorJson(401, 'UNAUTHORIZED'));
 
       await session().restore();
 
-      expect(c.read(sessionProvider), isA<SignedOut>());
+      expect(c.read(sessionProvider),
+          const SignedOut('Sua sessão terminou. Entre de novo.'));
       expect(store.refresh, isNull);
     });
 
-    test('sem rede mantém o refresh token e vai para o login com aviso',
+    test('sem rede fica Offline, mantém o refresh token e o retry restaura',
         () async {
       store.refresh = 'r1';
       adapter.handler = (o) => throw StateError('sem rede');
@@ -75,7 +77,24 @@ void main() {
       await session().restore();
 
       expect(c.read(sessionProvider),
-          const SignedOut('Sem conexão. Tente de novo.'));
+          const Offline('Sem conexão. Tente de novo.'));
+      expect(store.refresh, 'r1');
+
+      adapter.handler = (o) => switch (o.path) {
+            '/auth/refresh' => FakeReply(200, tokenJson('a1', 'r2')),
+            _ => FakeReply(200, userJson()),
+          };
+      await session().restore();
+      expect(c.read(sessionProvider), isA<SignedIn>());
+    });
+
+    test('500 no refresh fica Offline e mantém o refresh token', () async {
+      store.refresh = 'r1';
+      adapter.handler = (o) => FakeReply(500, errorJson(500, 'INTERNAL'));
+
+      await session().restore();
+
+      expect(c.read(sessionProvider), isA<Offline>());
       expect(store.refresh, 'r1');
     });
   });

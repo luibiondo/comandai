@@ -8,7 +8,8 @@ import 'auth_repository.dart';
 export '../core/dio_provider.dart' show authDioProvider;
 export 'auth_repository.dart' show AuthRepository, Me, authRepositoryProvider;
 
-/// Estado da sessão: [Unknown] (abrindo o app), [SignedOut] ou [SignedIn].
+/// Estado da sessão: [Unknown] (abrindo o app), [Offline] (não deu para
+/// restaurar), [SignedOut] ou [SignedIn].
 sealed class SessionState {
   const SessionState();
 }
@@ -40,6 +41,23 @@ class SignedOut extends SessionState {
   String toString() => 'SignedOut($notice)';
 }
 
+/// Não deu para restaurar a sessão salva (sem rede ou erro da API). O
+/// refresh token continua salvo; o splash mostra [message] e "Tentar de novo".
+class Offline extends SessionState {
+  const Offline(this.message);
+
+  final String message;
+
+  @override
+  bool operator ==(Object other) => other is Offline && other.message == message;
+
+  @override
+  int get hashCode => Object.hash(Offline, message);
+
+  @override
+  String toString() => 'Offline($message)';
+}
+
 /// Logado. O papel do usuário está em `me.role`.
 class SignedIn extends SessionState {
   const SignedIn(this.me);
@@ -66,19 +84,24 @@ class SessionNotifier extends Notifier<SessionState> {
   /// Access token atual (só em memória).
   String? get accessToken => _repo.accessToken;
 
-  /// Ao abrir o app: tenta o refresh salvo e carrega o usuário.
+  /// Já fora da sessão (logout ou sessão expirada).
+  bool get isSignedOut => state is SignedOut;
+
+  /// Ao abrir o app (e no "Tentar de novo" do splash): tenta o refresh
+  /// salvo e carrega o usuário. Só a recusa da API leva ao login; sem rede
+  /// ou erro do servidor fica [Offline] e o refresh salvo é mantido.
   Future<void> restore() async {
+    state = const Unknown();
     try {
       if (!await _repo.restore()) {
         state = const SignedOut();
         return;
       }
       state = SignedIn(await _repo.me());
-    } on UnauthenticatedFailure {
-      state = const SignedOut();
-    } on ApiFailure catch (f) {
-      // Sem rede ou erro da API: vai para o login, mas o refresh salvo fica.
+    } on UnauthenticatedFailure catch (f) {
       state = SignedOut(messageFor(f));
+    } catch (e) {
+      state = Offline(messageFor(toApiFailure(e)));
     }
   }
 
@@ -91,9 +114,11 @@ class SessionNotifier extends Notifier<SessionState> {
   Future<String> refreshAccess() => _repo.refresh();
 
   /// O refresh foi recusado: apaga os tokens e volta ao login com aviso.
+  /// Não faz nada se já está fora (um logout deliberado não vira aviso).
   Future<void> expire() async {
-    await _repo.clear();
+    if (state is SignedOut) return;
     state = SignedOut(messageFor(const UnauthenticatedFailure()));
+    await _repo.clear();
   }
 
   /// Sai: volta ao login na hora e revoga na API se houver rede.

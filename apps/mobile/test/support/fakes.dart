@@ -17,6 +17,15 @@ class MemoryTokenStore implements TokenStore {
   Future<void> writeRefresh(String? token) async => refresh = token;
 }
 
+/// Storage que falha ao apagar (ex.: PlatformException do Keystore).
+class BrokenDeleteTokenStore extends MemoryTokenStore {
+  @override
+  Future<void> writeRefresh(String? token) async {
+    if (token == null) throw StateError('keystore indisponível');
+    refresh = token;
+  }
+}
+
 /// Resposta falsa: status + corpo JSON.
 class FakeReply {
   const FakeReply(this.status, [this.body]);

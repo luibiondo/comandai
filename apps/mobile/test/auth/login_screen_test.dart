@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comandai_mobile/app.dart';
 import 'package:comandai_mobile/auth/login_screen.dart';
 import 'package:comandai_mobile/auth/session.dart';
+import 'package:comandai_mobile/auth/splash_screen.dart';
 import 'package:comandai_mobile/auth/token_store.dart';
 import 'package:comandai_mobile/floor/floor_screen.dart';
 import 'package:dio/dio.dart';
@@ -135,5 +136,26 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(store.refresh, isNull);
     expect(adapter.count('POST', '/auth/logout'), 1);
+  });
+
+  testWidgets('abrir sem rede mostra o aviso e "Tentar de novo" restaura',
+      (tester) async {
+    store.refresh = 'r1';
+    adapter.handler = (o) => throw StateError('sem rede');
+    await pumpApp(tester);
+
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+
+    adapter.handler = (o) => switch (o.path) {
+          '/auth/refresh' => FakeReply(200, tokenJson('a1', 'r2')),
+          _ => FakeReply(200, userJson()),
+        };
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloorScreen), findsOneWidget);
+    expect(store.refresh, 'r2');
   });
 }

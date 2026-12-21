@@ -55,6 +55,9 @@ class UnauthenticatedFailure extends ApiFailure {
 ApiFailure toApiFailure(Object error) {
   if (error is ApiFailure) return error;
   if (error is DioException) {
+    // O AuthInterceptor embrulha UnauthenticatedFailure/NetworkFailure aqui.
+    final inner = error.error;
+    if (inner is ApiFailure) return inner;
     final response = error.response;
     if (response == null) return const NetworkFailure();
     return _fromResponse(response.statusCode ?? 0, response.data);

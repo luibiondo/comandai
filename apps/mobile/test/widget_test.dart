@@ -1,10 +1,25 @@
-import 'package:comandai_mobile/main.dart';
+import 'package:comandai_mobile/app.dart';
+import 'package:comandai_mobile/auth/session.dart';
+import 'package:comandai_mobile/auth/splash_screen.dart';
+import 'package:comandai_mobile/auth/token_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  testWidgets('mostra o nome do app', (tester) async {
-    await tester.pumpWidget(const ComandaiApp());
+import 'support/fakes.dart';
 
-    expect(find.text('Comandaí'), findsOneWidget);
+void main() {
+  testWidgets('abre no splash enquanto restaura a sessão', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [tokenStoreProvider.overrideWithValue(MemoryTokenStore())],
+      child: const ComandaiApp(),
+    ));
+
+    expect(find.byType(SplashScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(
+      ProviderScope.containerOf(tester.element(find.byType(ComandaiApp)))
+          .read(sessionProvider),
+      const SignedOut(),
+    );
   });
 }

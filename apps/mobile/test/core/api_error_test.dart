@@ -103,4 +103,14 @@ void main() {
     expect(messageFor(const UnauthenticatedFailure()),
         'Sua sessão terminou. Entre de novo.');
   });
+
+  test('DioException que carrega um ApiFailure devolve esse ApiFailure', () {
+    final req = RequestOptions(path: '/tabs');
+    final f = toApiFailure(DioException(
+      requestOptions: req,
+      response: Response<dynamic>(requestOptions: req, statusCode: 401),
+      error: const UnauthenticatedFailure(),
+    ));
+    expect(f, isA<UnauthenticatedFailure>());
+  });
 }

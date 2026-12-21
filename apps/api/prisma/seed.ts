@@ -3,6 +3,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { hashPassword } from '../src/auth/password.js';
+import { computeTotals } from '../src/tabs/tab-totals.js';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('O seed de desenvolvimento não pode rodar em produção.');
@@ -102,6 +103,7 @@ async function main() {
   }
 
   await seedSampleTabs();
+  await seedClosedTabs();
 
   console.log(
     `Seed ok. Logins (senha "${DEV_PASSWORD}"): ${users.map((u) => `${u.email} (${u.role})`).join(', ')}`,
@@ -182,6 +184,84 @@ async function seedSampleTabs() {
           createdById: waiter.id,
         },
       });
+    }
+  }
+}
+
+/**
+ * Comandas fechadas nos últimos 7 dias (2 por dia), para o relatório de vendas ter dados.
+ * Ids fixos (UUID v7), então rodar de novo não duplica; as datas são realinhadas à data
+ * da execução. Totais congelados como no fechamento real (taxa de 10%, `computeTotals`).
+ * Pode repetir número de comanda aberta: o índice único vale só para `OPEN`.
+ */
+async function seedClosedTabs() {
+  const [admin, waiter, restaurant] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { email: 'admin@comandai.dev' } }),
+    prisma.user.findUniqueOrThrow({ where: { email: 'garcom@comandai.dev' } }),
+    prisma.restaurant.findUniqueOrThrow({ where: { id: RESTAURANT_ID } }),
+  ]);
+  const products = await prisma.product.findMany({
+    where: { restaurantId: RESTAURANT_ID },
+    orderBy: { name: 'asc' },
+  });
+  const hex = (prefix: string, ...parts: number[]) =>
+    `01930000-0000-7000-8000-${`${prefix}${parts.map((p) => p.toString(16)).join('')}`.padStart(12, '0')}`;
+
+  for (let daysAgo = 1; daysAgo <= 7; daysAgo++) {
+    for (let n = 1; n <= 2; n++) {
+      const tabId = hex('c', daysAgo, n);
+      // 12h (America/Sao_Paulo) = 15h UTC; a segunda comanda do dia fecha 1h30 depois.
+      const closedAt = new Date();
+      closedAt.setUTCHours(15 + (n - 1), 30 * (n - 1), 0, 0);
+      closedAt.setUTCDate(closedAt.getUTCDate() - daysAgo);
+      const openedAt = new Date(closedAt.getTime() - 60 * 60 * 1000);
+
+      // 3 itens por comanda, escolhidos de forma determinística; quem lança alterna.
+      const items = [0, 1, 2].map((i) => ({
+        id: hex('d', daysAgo, n, i),
+        product: products[(daysAgo * 3 + n * 2 + i) % products.length]!,
+        quantity: 1 + ((daysAgo + i) % 3),
+        createdBy: (daysAgo + n + i) % 2 === 0 ? admin : waiter,
+        createdAt: new Date(openedAt.getTime() + (i + 1) * 10 * 60 * 1000),
+      }));
+      const subtotal = items.reduce(
+        (sum, item) => sum + item.quantity * item.product.priceCents,
+        0,
+      );
+      const totals = computeTotals(subtotal, restaurant.serviceFeePercent);
+      const closer = n % 2 === 0 ? admin : waiter;
+
+      await prisma.tab.upsert({
+        where: { id: tabId },
+        update: { openedAt, closedAt },
+        create: {
+          id: tabId,
+          restaurantId: RESTAURANT_ID,
+          number: n,
+          openedById: closer.id,
+          openedAt,
+          status: 'CLOSED',
+          closedAt,
+          closedById: closer.id,
+          ...totals,
+        },
+      });
+      for (const item of items) {
+        await prisma.tabItem.upsert({
+          where: { id: item.id },
+          update: { createdAt: item.createdAt },
+          create: {
+            id: item.id,
+            restaurantId: RESTAURANT_ID,
+            tabId,
+            productId: item.product.id,
+            quantity: item.quantity,
+            unitPriceCents: item.product.priceCents,
+            createdById: item.createdBy.id,
+            createdAt: item.createdAt,
+          },
+        });
+      }
     }
   }
 }

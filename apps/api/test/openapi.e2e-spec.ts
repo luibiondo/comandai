@@ -19,6 +19,29 @@ const routes: [string, string][] = [
   ['/tabs/{id}/reopen', 'post'],
 ];
 
+// Contrato da fase 2 (rotas do portal admin).
+const adminRoutes: [string, string][] = [
+  ['/restaurant', 'patch'],
+  ['/categories', 'get'],
+  ['/categories', 'post'],
+  ['/categories/{id}', 'patch'],
+  ['/categories/{id}', 'delete'],
+  ['/products', 'get'],
+  ['/products', 'post'],
+  ['/products/{id}', 'patch'],
+  ['/dining-tables', 'post'],
+  ['/dining-tables/{id}', 'patch'],
+  ['/users/{id}', 'patch'],
+  ['/users/{id}/password', 'post'],
+  ['/tabs/{id}/reopen', 'post'],
+  ['/reports/sales', 'get'],
+];
+
+const sharedRoutes: [string, string][] = [
+  ['/auth/me/password', 'patch'],
+  ['/events', 'get'],
+];
+
 const schemaNames = [
   'UserRef',
   'DiningTableRef',
@@ -40,6 +63,24 @@ const schemaNames = [
   'TabDetail',
   'TabPage',
   'ErrorResponse',
+  'UpdateRestaurantRequest',
+  'Category',
+  'CreateCategoryRequest',
+  'UpdateCategoryRequest',
+  'Product',
+  'CreateProductRequest',
+  'UpdateProductRequest',
+  'CreateDiningTableRequest',
+  'UpdateDiningTableRequest',
+  'User',
+  'UpdateUserRequest',
+  'SetPasswordRequest',
+  'ChangeOwnPasswordRequest',
+  'TokenResponse',
+  'SignupRequest',
+  'LoginResponse',
+  'SalesReport',
+  'TabEvent',
 ];
 
 describe('Contrato OpenAPI (fase 1)', () => {
@@ -65,6 +106,57 @@ describe('Contrato OpenAPI (fase 1)', () => {
         { bearer: [] },
       ]);
     }
+  });
+
+  it('toda rota da fase 2 está no contrato com bearer', () => {
+    for (const [path, method] of [...adminRoutes, ...sharedRoutes]) {
+      const operation = doc.paths[path]?.[method];
+      expect(operation, `${method.toUpperCase()} ${path}`).toBeDefined();
+      expect(operation.security, `${method} ${path} security`).toEqual([
+        { bearer: [] },
+      ]);
+    }
+  });
+
+  it('as rotas ADMIN documentam o 403 com ErrorResponse', () => {
+    for (const [path, method] of adminRoutes) {
+      expect(
+        JSON.stringify(doc.paths[path][method].responses['403']),
+        `${method.toUpperCase()} ${path}`,
+      ).toContain('#/components/schemas/ErrorResponse');
+    }
+  });
+
+  it('POST /auth/signup é público e documenta 201 e 409', () => {
+    const operation = doc.paths['/auth/signup'].post;
+    expect(operation.security ?? []).toEqual([]);
+    expect(JSON.stringify(operation.responses['201'])).toContain(
+      '#/components/schemas/LoginResponse',
+    );
+    expect(JSON.stringify(operation.responses['409'])).toContain(
+      '#/components/schemas/ErrorResponse',
+    );
+  });
+
+  it('GET /dining-tables documenta includeInactive e isActive', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = doc.paths['/dining-tables'].get.parameters;
+    const param = params.find((p) => p.name === 'includeInactive');
+    expect(param?.in).toBe('query');
+    expect(param?.required ?? false).toBe(false);
+    expect(
+      doc.components.schemas.DiningTableStatus.properties.isActive,
+    ).toBeDefined();
+  });
+
+  it('Restaurant e TabDetail ganham os campos da fase 2', () => {
+    const schemas = doc.components.schemas;
+    expect(Object.keys(schemas.Restaurant.properties)).toEqual(
+      expect.arrayContaining(['timezone', 'dayCutoffHour']),
+    );
+    expect(Object.keys(schemas.TabDetail.properties)).toEqual(
+      expect.arrayContaining(['reopenedAt', 'reopenedBy', 'reopenReason']),
+    );
   });
 
   it('os DTOs viram componentes nomeados', () => {
@@ -95,7 +187,7 @@ describe('Contrato OpenAPI (fase 1)', () => {
   it('GET /products documenta os filtros como parâmetros de query opcionais', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const params: any[] = doc.paths['/products'].get.parameters;
-    expect(params.map((p) => p.name).sort()).toEqual([
+    expect(params.map((p) => p.name as string).toSorted()).toEqual([
       'active',
       'categoryId',
       'q',
@@ -110,7 +202,7 @@ describe('Contrato OpenAPI (fase 1)', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const params: any[] = doc.paths['/tabs'].get.parameters;
     const byName = Object.fromEntries(params.map((p) => [p.name, p]));
-    expect(Object.keys(byName).sort()).toEqual([
+    expect(Object.keys(byName).toSorted()).toEqual([
       'closedFrom',
       'closedTo',
       'cursor',

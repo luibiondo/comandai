@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { DomainError } from '../common/domain-error.js';
+import { escapeLike } from '../common/like.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -44,7 +45,12 @@ export class ProductsService {
         ...(query.categoryId ? { categoryId: query.categoryId } : {}),
         ...(query.active !== undefined ? { isActive: query.active } : {}),
         ...(query.q
-          ? { name: { contains: query.q, mode: 'insensitive' as const } }
+          ? {
+              name: {
+                contains: escapeLike(query.q),
+                mode: 'insensitive' as const,
+              },
+            }
           : {}),
       },
       select: productSelect,

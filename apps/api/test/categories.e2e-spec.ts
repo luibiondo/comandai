@@ -110,6 +110,45 @@ describe('Categorias (e2e)', () => {
     expect(res.body.code).toBe('CATEGORY_NAME_IN_USE');
   });
 
+  it.each([
+    ['_ não é curinga', 'A B', 'A_B'],
+    ['% não é curinga', 'Promo 500', 'Promo 50%'],
+    ['\\ não é escape', 'Pratos_dia', 'Pratos\\_dia'],
+  ])(
+    'nomes com caracteres de LIKE são comparados literalmente (%s)',
+    async (_l, existing, name) => {
+      await call('post', '/categories', fx.a.admin.email, {
+        name: existing,
+      }).then((r) => expect(r.status).toBe(201));
+      const created = await call('post', '/categories', fx.a.admin.email, {
+        name,
+      });
+      expect(created.status).toBe(201);
+      expect(created.body.name).toBe(name);
+      await call(
+        'delete',
+        `/categories/${created.body.id}`,
+        fx.a.admin.email,
+      ).then((r) => expect(r.status).toBe(204));
+
+      // Renomear também compara literalmente.
+      const renamed = await call(
+        'patch',
+        `/categories/${fx.a.categories.drinks}`,
+        fx.a.admin.email,
+        { name },
+      );
+      expect(renamed.status).toBe(200);
+
+      // O mesmo nome em outra caixa continua colidindo.
+      const clash = await call('post', '/categories', fx.a.admin.email, {
+        name: name.toUpperCase(),
+      });
+      expect(clash.status).toBe(409);
+      expect(clash.body.code).toBe('CATEGORY_NAME_IN_USE');
+    },
+  );
+
   it('mesmo nome em outro restaurante é permitido', async () => {
     const res = await call('post', '/categories', fx.b.admin.email, {
       name: 'Bebidas',

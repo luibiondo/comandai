@@ -87,6 +87,26 @@ describe('Produtos (e2e)', () => {
       expect(none.body).toEqual([]);
     });
 
+    it('q trata %, _ e \\ como texto, não como curinga', async () => {
+      await testPrisma.product.create({
+        data: { restaurantId: fx.a.id, name: 'Chopp 50% off', priceCents: 900 },
+      });
+      for (const [q, expected] of [
+        ['%', ['Chopp 50% off']],
+        ['_', []],
+        ['50%', ['Chopp 50% off']],
+        ['\\', []],
+      ] as const) {
+        const res = await call(
+          'get',
+          `/products?q=${encodeURIComponent(q)}`,
+          admin(),
+        );
+        expect(res.status, q).toBe(200);
+        expect(names(res.body), q).toEqual(expected);
+      }
+    });
+
     it('400 com filtro inválido', async () => {
       await call('get', '/products?active=talvez', admin()).then((r) =>
         expect(r.status).toBe(400),

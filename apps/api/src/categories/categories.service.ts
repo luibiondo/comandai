@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   CreateCategoryRequest,
@@ -103,22 +103,24 @@ export class CategoriesService {
     if (count === 0) throw notFound();
   }
 
-  /** Unicidade sem diferenciar caixa, dentro do restaurante. */
+  /**
+   * Unicidade sem diferenciar caixa, dentro do restaurante. Compara com
+   * `lower(name) = lower($1)` e não com o `mode: 'insensitive'` do Prisma, que
+   * vira `ILIKE` sem escape e trataria `_`, `%` e `\` como curingas.
+   */
   private async assertNameFree(
     tx: Prisma.TransactionClient,
     restaurantId: string,
     name: string,
     excludeId?: string,
   ) {
-    const clash = await tx.category.findFirst({
-      where: {
-        restaurantId,
-        name: { equals: name, mode: 'insensitive' },
-        ...(excludeId ? { id: { not: excludeId } } : {}),
-      },
-      select: { id: true },
-    });
-    if (clash) throw nameInUse();
+    const clash = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM categories
+      WHERE restaurant_id = ${restaurantId}::uuid
+        AND lower(name) = lower(${name})
+        ${excludeId ? Prisma.sql`AND id <> ${excludeId}::uuid` : Prisma.empty}
+      LIMIT 1`;
+    if (clash.length > 0) throw nameInUse();
   }
 
   private mapUnique(error: unknown): unknown {

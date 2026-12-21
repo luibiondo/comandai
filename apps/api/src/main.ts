@@ -2,11 +2,11 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.js';
-import { configureApp } from './configure-app.js';
+import { APP_OPTIONS, configureApp } from './configure-app.js';
 import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, APP_OPTIONS);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   configureApp(app);

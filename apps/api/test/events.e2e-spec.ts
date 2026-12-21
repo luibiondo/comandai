@@ -369,3 +369,49 @@ describe('Tempo real: heartbeat (e2e)', () => {
     }
   });
 });
+
+describe('Tempo real: desligamento (e2e)', () => {
+  it('app.close() termina logo mesmo com um /events aberto', async () => {
+    await resetDb();
+    const app = await createTestApp();
+    await app.listen(0, '127.0.0.1');
+    const fx = await seedFixture();
+    const bearer = await loginAs(app, fx.a.employee.email);
+    const { port } = app.getHttpServer().address() as AddressInfo;
+    const req = httpRequest(`http://127.0.0.1:${port}/events`, {
+      headers: { Authorization: `Bearer ${bearer}` },
+    });
+    req.on('error', () => undefined);
+    try {
+      // `closed` resolve quando o servidor derruba a conexão do stream (vai
+      // dentro de um objeto para o `resolve` não esperar por ela).
+      const { closed: streamClosed } = await new Promise<{
+        closed: Promise<void>;
+      }>((resolve, reject) => {
+        req.on('response', (res) => {
+          res.on('error', () => undefined);
+          resolve({ closed: new Promise((done) => res.on('close', done)) });
+        });
+        req.on('error', reject);
+        req.end();
+      });
+
+      const timeout = <T>(value: T) =>
+        new Promise<T>((resolve) => setTimeout(() => resolve(value), 2_000));
+      const closed = await Promise.race([
+        app.close().then(() => 'fechou'),
+        timeout('preso'),
+      ]);
+      expect(closed, 'app.close() ficou preso no stream aberto').toBe('fechou');
+      expect(
+        await Promise.race([
+          streamClosed.then(() => 'caiu'),
+          timeout('aberto'),
+        ]),
+      ).toBe('caiu');
+    } finally {
+      req.destroy();
+      await testPrisma.$disconnect();
+    }
+  });
+});

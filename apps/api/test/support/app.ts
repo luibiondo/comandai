@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
-import { configureApp } from '../../src/configure-app.js';
+import { APP_OPTIONS, configureApp } from '../../src/configure-app.js';
 import { setupSwagger } from '../../src/swagger.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { testPrisma } from './db.js';
@@ -44,7 +44,7 @@ export async function createTestApp(
   }
   options.configure?.(builder);
   const moduleRef = await builder.compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication(APP_OPTIONS);
   configureApp(app);
   setupSwagger(app);
   await app.init();

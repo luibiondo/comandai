@@ -1,11 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import {
+  DocumentBuilder,
+  SwaggerModule,
+  type OpenAPIObject,
+} from '@nestjs/swagger';
 
 /**
- * Swagger UI em /docs e contrato OpenAPI em /docs/json (base para gerar os clients TS e Dart).
- * As rotas do Swagger não passam pelos guards, por isso ficam desligadas em produção.
+ * Monta o documento OpenAPI do app. Usado pelo Swagger (`setupSwagger`) e pelo
+ * script `openapi:export`, que gera o snapshot do contrato para o app mobile.
  */
-export function setupSwagger(app: INestApplication): void {
+export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('Comandaí API')
     .setDescription('API do Comandaí: comandas e produtos para restaurantes.')
@@ -13,12 +17,15 @@ export function setupSwagger(app: INestApplication): void {
     .addBearerAuth()
     .build();
 
-  SwaggerModule.setup(
-    'docs',
-    app,
-    () => SwaggerModule.createDocument(app, config),
-    {
-      jsonDocumentUrl: 'docs/json',
-    },
-  );
+  return SwaggerModule.createDocument(app, config);
+}
+
+/**
+ * Swagger UI em /docs e contrato OpenAPI em /docs/json (base para gerar os clients TS e Dart).
+ * As rotas do Swagger não passam pelos guards, por isso ficam desligadas em produção.
+ */
+export function setupSwagger(app: INestApplication): void {
+  SwaggerModule.setup('docs', app, () => buildOpenApiDocument(app), {
+    jsonDocumentUrl: 'docs/json',
+  });
 }

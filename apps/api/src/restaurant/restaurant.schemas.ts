@@ -15,7 +15,13 @@ export const restaurantSchema = z
   })
   .meta({ id: 'Restaurant' });
 
+/**
+ * Só nomes IANA (`Região/Cidade`, `Etc/GMT+3`) e `UTC`. O `Intl` também aceita
+ * offsets fixos ("+01:00", "-03:00") e abreviações ("EST"), que não seguem o
+ * horário de verão do lugar: esses são recusados.
+ */
 function isValidTimezone(value: string): boolean {
+  if (!value.includes('/') && value.toUpperCase() !== 'UTC') return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value });
     return true;

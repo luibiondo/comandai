@@ -82,6 +82,18 @@ describe('Configurações do restaurante e CORS (e2e)', () => {
     expect(row.timezone).toBe('America/New_York');
   });
 
+  it.each([
+    ['UTC', 'UTC'],
+    ['utc', 'UTC'],
+    // A grafia canônica de Etc/UTC depende da versão do ICU do Node.
+    ['Etc/UTC', expect.stringMatching(/UTC$/)],
+    ['America/Sao_Paulo', 'America/Sao_Paulo'],
+  ])('aceita o fuso %s', async (timezone, stored: unknown) => {
+    const res = await patch(fx.a.admin.email, { timezone });
+    expect(res.status).toBe(200);
+    expect(res.body.timezone).toEqual(stored);
+  });
+
   it('altera só os campos enviados', async () => {
     const res = await patch(fx.a.admin.email, { dayCutoffHour: 11 });
     expect(res.status).toBe(200);
@@ -96,6 +108,9 @@ describe('Configurações do restaurante e CORS (e2e)', () => {
     ['taxa 31', { serviceFeePercent: 31 }],
     ['taxa negativa', { serviceFeePercent: -1 }],
     ['fuso inválido', { timezone: 'Lua/Base' }],
+    ['offset +01:00', { timezone: '+01:00' }],
+    ['offset -03:00', { timezone: '-03:00' }],
+    ['abreviação EST', { timezone: 'EST' }],
     ['corte 12', { dayCutoffHour: 12 }],
     ['nome vazio', { name: '   ' }],
     ['corpo vazio', {}],

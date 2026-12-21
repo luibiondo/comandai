@@ -14,13 +14,24 @@ const duration = z
     return Number(value.slice(0, -1)) * DURATION_UNITS[unit];
   });
 
-/** Lista separada por vírgula (ex.: "http://a.com, http://b.com"), sem itens vazios. */
-const originList = z.string().transform((value) =>
-  value
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-);
+/**
+ * Lista separada por vírgula (ex.: "http://a.com, http://b.com"), sem itens vazios.
+ * Precisa ter ao menos uma origem: vazio (ou só vírgulas/espaços) é erro de
+ * configuração, não "ninguém liberado".
+ */
+const originList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z
+      .array(z.string())
+      .min(1, 'informe ao menos uma origem (ou remova a variável)'),
+  );
 
 export const envSchema = z.object({
   NODE_ENV: z

@@ -1,0 +1,7 @@
+swagger_parser:
+  schema_path: openapi/comandai.json
+  output_directory: lib/api/generated
+  generation:
+    root_api_class_name: ComandaiApi
+    http_client: dio
+    serializer: freezed

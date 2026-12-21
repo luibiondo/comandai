@@ -18,7 +18,7 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 |---|---|
 | `npm run mobile:analyze` | `flutter analyze` |
 | `npm run mobile:test` | `flutter test` |
-| `npm run mobile:gen` | `flutter pub get` e geração de código (`build_runner`, a partir da task do client gerado) |
+| `npm run mobile:gen` | `flutter pub get` e geração de código (`swagger_parser` + `build_runner`) |
 | `npm run openapi:export -w apps/api` | Atualiza o snapshot do contrato em `openapi/comandai.json` |
 
 O teste e2e `openapi-snapshot` da API falha se o snapshot estiver desatualizado: rode o `openapi:export` e commite o JSON.

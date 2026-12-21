@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AuthService } from '../src/auth/auth.service.js';
 import { verifyPassword } from '../src/auth/password.js';
+import { UsersService } from '../src/users/users.service.js';
 import { createTestApp, loginAs, PASSWORD } from './support/app.js';
 import {
   resetDb,
@@ -173,6 +174,79 @@ describe('Equipe, gestão (e2e)', () => {
       expect(
         (await call('patch', '/users/abc', admin(), { name: 'X' })).status,
       ).toBe(400);
+    });
+
+    describe('o restaurante nunca fica sem ADMIN ativo (D12)', () => {
+      // O garçom do fixture vira um segundo ADMIN.
+      const promoteEmployee = () =>
+        testPrisma.user.update({
+          where: { id: fx.a.employee.id },
+          data: { role: 'ADMIN' },
+        });
+      const activeAdmins = () =>
+        testPrisma.user.count({
+          where: { restaurantId: fx.a.id, role: 'ADMIN', isActive: true },
+        });
+
+      it('com dois ADMINs, um rebaixa ou desativa o outro', async () => {
+        await promoteEmployee();
+        const res = await call('patch', `/users/${fx.a.employee.id}`, admin(), {
+          role: 'EMPLOYEE',
+        });
+        expect(res.status).toBe(200);
+        expect(await activeAdmins()).toBe(1);
+      });
+
+      it('409 LAST_ADMIN ao rebaixar ou desativar o último ADMIN ativo', async () => {
+        // Chamada direta ao serviço: pela API quem chama é sempre um ADMIN
+        // ativo, então só uma corrida chega aqui (ver o teste abaixo).
+        const caller = {
+          id: fx.a.employee.id,
+          restaurantId: fx.a.id,
+          name: 'Garçom A',
+          email: fx.a.employee.email,
+          role: 'ADMIN' as const,
+        };
+        const users = app.get(UsersService);
+        for (const body of [
+          { role: 'EMPLOYEE' as const },
+          { isActive: false },
+        ]) {
+          await expect(
+            users.update(caller, fx.a.admin.id, body),
+          ).rejects.toMatchObject({ code: 'LAST_ADMIN' });
+        }
+        expect(await activeAdmins()).toBe(1);
+      });
+
+      it('dois ADMINs se rebaixando ao mesmo tempo: um passa, o outro dá 409 LAST_ADMIN', async () => {
+        await promoteEmployee();
+        // Segura as linhas dos dois ADMINs para as duas requisições correrem juntas.
+        const hold = await holdTransaction(
+          (tx) =>
+            tx.$queryRaw`SELECT id FROM users WHERE restaurant_id = ${fx.a.id}::uuid AND role = 'ADMIN' ORDER BY id FOR UPDATE`,
+        );
+        const first = call('patch', `/users/${fx.a.employee.id}`, admin(), {
+          role: 'EMPLOYEE',
+        }).then((r) => r);
+        const second = call(
+          'patch',
+          `/users/${fx.a.admin.id}`,
+          fx.a.employee.email,
+          { isActive: false },
+        ).then((r) => r);
+        await hold.waitUntilBlocking(2);
+        await hold.commit();
+
+        const outcomes = (await Promise.all([first, second])).map((r) =>
+          r.status === 409 ? `409 ${r.body.code}` : String(r.status),
+        );
+        expect(outcomes).toHaveLength(2);
+        expect(outcomes).toEqual(
+          expect.arrayContaining(['200', '409 LAST_ADMIN']),
+        );
+        expect(await activeAdmins()).toBe(1);
+      });
     });
 
     it('403 para EMPLOYEE, sem alterar nada', async () => {

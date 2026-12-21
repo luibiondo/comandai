@@ -79,7 +79,8 @@ export class UsersController {
   })
   @ApiConflictResponse({
     standardSchema: errorResponseSchema,
-    description: 'Mudar o próprio papel ou se desativar (`SELF_LOCKOUT`)',
+    description:
+      'Mudar o próprio papel ou se desativar (`SELF_LOCKOUT`), ou rebaixar/desativar o último ADMIN ativo do restaurante (`LAST_ADMIN`, só numa corrida entre dois ADMINs)',
   })
   update(
     @CurrentUser() user: AuthUser,

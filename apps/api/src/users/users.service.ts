@@ -4,6 +4,7 @@ import { hashPassword, normalizeEmail } from '../auth/password.js';
 import { revokeAllSessions } from '../auth/sessions.js';
 import { DomainError } from '../common/domain-error.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   userSelect,
@@ -63,8 +64,9 @@ export class UsersService {
 
   /**
    * Altera nome, papel ou status de um usuário do restaurante de quem chama.
-   * O ADMIN não muda o próprio papel nem se desativa (D12). Desativar revoga
-   * todas as sessões do usuário na mesma transação.
+   * O ADMIN não muda o próprio papel nem se desativa (D12), e o restaurante
+   * nunca fica sem ADMIN ativo (`LAST_ADMIN`, ver `lockActiveAdmins`).
+   * Desativar revoga todas as sessões do usuário na mesma transação.
    */
   async update(caller: AuthUser, id: string, input: UpdateUserRequest) {
     const isSelf = id === caller.id;
@@ -75,13 +77,32 @@ export class UsersService {
     ) {
       throw selfLockout('Você não pode mudar o próprio papel nem se desativar');
     }
+    const mayRemoveAdmin =
+      input.role === UserRole.EMPLOYEE || input.isActive === false;
 
     return this.prisma.$transaction(async (tx) => {
+      // As travas dos ADMINs vêm antes de qualquer UPDATE no usuário (inclusive
+      // o do `revokeAllSessions`), sempre na mesma ordem: sem deadlock.
+      const activeAdmins = mayRemoveAdmin
+        ? await lockActiveAdmins(tx, caller.restaurantId)
+        : [];
+
       const target = await tx.user.findFirst({
         where: { id, restaurantId: caller.restaurantId },
         select: { id: true },
       });
       if (!target) throw userNotFound();
+
+      if (
+        activeAdmins.includes(id) &&
+        !activeAdmins.some((adminId) => adminId !== id)
+      ) {
+        throw new DomainError(
+          HttpStatus.CONFLICT,
+          'LAST_ADMIN',
+          'O restaurante precisa de pelo menos um ADMIN ativo',
+        );
+      }
 
       const user = await tx.user.update({
         where: { id },
@@ -114,4 +135,23 @@ export class UsersService {
       await revokeAllSessions(tx, id);
     });
   }
+}
+
+/**
+ * Trava (`FOR UPDATE`, em ordem de id) as linhas dos ADMINs ativos do
+ * restaurante e devolve os ids. Dois ADMINs rebaixando ou desativando um ao
+ * outro ao mesmo tempo ficam em fila: o segundo espera o primeiro e, ao
+ * acordar, o Postgres reavalia o filtro e já não enxerga quem foi rebaixado.
+ */
+async function lockActiveAdmins(
+  tx: Prisma.TransactionClient,
+  restaurantId: string,
+): Promise<string[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM users
+    WHERE restaurant_id = ${restaurantId}::uuid
+      AND role = 'ADMIN' AND is_active
+    ORDER BY id
+    FOR UPDATE`;
+  return rows.map((row) => row.id);
 }

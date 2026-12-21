@@ -25,6 +25,7 @@ export const ERROR_CODES = [
   'TAB_NOT_CLOSED',
   'INVALID_CURRENT_PASSWORD',
   'INVALID_RANGE',
+  'LAST_ADMIN',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

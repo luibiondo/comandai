@@ -119,7 +119,7 @@ Feito:
   - Decisões aprovadas (D10 a D21):
     - D10: só categoria é excluída de verdade (produtos ficam sem categoria); produto, mesa e usuário só desativam (`isActive=false`).
     - D11: desativar mesa com comanda aberta dá 409 `DINING_TABLE_HAS_OPEN_TABS`.
-    - D12: `ADMIN` não desativa a si mesmo nem muda o próprio papel (409 `SELF_LOCKOUT`); desativar alguém derruba as sessões dele na hora.
+    - D12: `ADMIN` não desativa a si mesmo nem muda o próprio papel (409 `SELF_LOCKOUT`); desativar alguém derruba as sessões dele na hora. O restaurante nunca fica sem `ADMIN` ativo: rebaixar ou desativar um `ADMIN` trava as linhas dos `ADMIN`s ativos (`FOR UPDATE`, por id) e, se não sobrar outro, dá 409 `LAST_ADMIN` (só acontece numa corrida entre dois `ADMIN`s).
     - D13: `ADMIN` define senha nova de qualquer funcionário (derruba as sessões dele); cada um troca a própria informando a atual (derruba as outras sessões e devolve tokens novos para o aparelho).
     - D14: reabrir comanda só por `ADMIN`, só `CLOSED`, com motivo; apaga os totais congelados (o novo fechamento recalcula com a taxa atual) e registra quem, quando e por quê. Cancelada não reabre.
     - D15: relatório por dia operacional: fuso por restaurante (`timezone`, padrão `America/Sao_Paulo`) e `dayCutoffHour` (padrão 5): o que fecha de madrugada conta no dia anterior. Venda conta pela data de fechamento.
@@ -131,9 +131,12 @@ Feito:
     - D21: fora da fase 2: pagamentos, dividir conta, estoque, cozinha/bar, "esqueci a senha" por e-mail, vários restaurantes por usuário, exportar relatório.
   - Padrões novos:
     - Eventos de comanda são publicados **depois do commit** por `TabEventsPublisher`, nunca de dentro da transação; reenvio idempotente que não muda nada não emite.
-    - `lockTab` (`src/tabs/tab-lock.ts`) trava a comanda em qualquer status (reabrir, cancelar); `lockOpenTab` continua para escrever em comanda aberta.
+    - `lockTab` (`src/tabs/tab-lock.ts`) trava a comanda em qualquer status (hoje só o reabrir usa); `lockOpenTab` continua para escrever em comanda aberta (inclusive fechar e cancelar).
     - `revokeAllSessions` (`src/auth/sessions.ts`) revoga os refresh tokens e incrementa `users.session_version`; o JWT leva o claim `ver` e o guard recusa token com versão antiga, então o access token também morre na hora.
     - Relatórios comparam `closed_at` como `timestamp` UTC, nunca `timestamptz`, para não depender do fuso da sessão do Postgres.
+    - 401 e 429 também saem no formato `ErrorResponse`: o `JwtAuthGuard` lança `UnauthorizedException('Não autenticado')` e as rotas com limite usam `ApiThrottlerGuard` (`src/auth/guards/throttler.guard.ts`), que responde 429 com `code` `TOO_MANY_REQUESTS`.
+    - O app sobe com `forceCloseConnections` (`APP_OPTIONS` em `src/configure-app.ts`): sem isso, um `/events` aberto trava o desligamento.
+    - `timezone` aceita só nomes IANA (com `/`) e `UTC`; offsets ("-03:00") e abreviações ("EST") dão 400.
   - Seed: também cria 14 comandas fechadas nos últimos 7 dias (itens lançados pelos dois usuários, totais congelados) para o relatório ter dados; idempotente.
 
 ## 7. Próximos passos (em ordem)
@@ -163,7 +166,9 @@ Feito:
   - Idempotência: ids enviados pelo app (`OpenTabRequest.id`, `NewTabItem.id`) devem ser **UUID v7**; reenviar o mesmo id devolve a comanda atual (201), mesmo se ela já fechou ou o produto foi desativado.
   - Descreva campos não óbvios dos schemas com `.meta({ description })` (em português), para chegar aos clients gerados.
   - Evento de comanda: emita com `TabEventsPublisher` só depois da transação confirmar. Trave comanda de qualquer status com `lockTab`.
-  - Mudou senha, papel ou ativação de usuário: chame `revokeAllSessions` (derruba refresh tokens e access tokens). Senha nunca vai em log nem em resposta.
+  - Senha trocada ou redefinida, ou usuário desativado: chame `revokeAllSessions` (derruba refresh tokens e access tokens). Mudança de papel não precisa: o guard recarrega o papel a cada requisição. Senha nunca vai em log nem em resposta.
+  - Busca por texto ou unicidade sem caixa: o `mode: 'insensitive'` do Prisma vira `ILIKE` sem escape. Para comparar igualdade use `lower(col) = lower($1)` em `$queryRaw`; para `contains`, passe o valor por `escapeLike` (`src/common/like.ts`).
+  - Rate limit: use `@UseGuards(ApiThrottlerGuard)`, nunca o `ThrottlerGuard` puro (o 429 dele não segue o `ErrorResponse`).
   - Rotas de `ADMIN`: `@Roles([UserRole.ADMIN])` e documente o 403 com `ErrorResponse`. Recurso de outro restaurante responde 404, nunca 403.
   - Datas de calendário (`YYYY-MM-DD`) valem no fuso do restaurante; consultas de relatório usam `timestamp` UTC.
   - Testes e2e (`npm run test:e2e -w apps/api`) usam Postgres real (`npm run db:up`) e **não** podem rodar em paralelo com outra execução (banco de teste compartilhado).

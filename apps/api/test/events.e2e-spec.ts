@@ -273,6 +273,26 @@ describe('Tempo real: GET /events (e2e)', () => {
     await patchTab(otherId, { customerName: 'Marcador' }).expect(200);
     await patchTab(otherId, { customerName: 'Marcador' }).expect(200); // sem mudança
     await patchTab(otherId, { number: 2 }).expect(200); // sem mudança
+    // Mesa: null→null e a mesma mesa de novo também não mudam nada.
+    const noTable = await patchTab(otherId, { diningTableId: null }).expect(
+      200,
+    );
+    const sameTable = uuidv7();
+    await openTab({
+      id: sameTable,
+      number: 8,
+      diningTableId: fx.a.tables.t1,
+    }).expect(201);
+    const repeated = await patchTab(sameTable, {
+      diningTableId: fx.a.tables.t1,
+    }).expect(200);
+    const current = await http()
+      .get(`/tabs/${sameTable}`)
+      .set('Authorization', auth(token))
+      .expect(200);
+    // Sem mudança, a resposta é a comanda atual.
+    expect(repeated.body).toEqual(current.body);
+    expect(noTable.body.diningTable).toBeNull();
     // Segundo marcador: o PATCH repetido acima não pode ter emitido nada.
     const lastId = uuidv7();
     await openTab({ id: lastId, number: 3 }).expect(201);
@@ -283,6 +303,7 @@ describe('Tempo real: GET /events (e2e)', () => {
       ['tab.closed', 'tab.closed', tabId],
       ['tab.opened', 'tab.opened', otherId],
       ['tab.updated', 'tab.updated', otherId],
+      ['tab.opened', 'tab.opened', sameTable],
       ['tab.opened', 'tab.opened', lastId],
     ];
     expect(summary(await sse.waitFor(expected.length))).toEqual(expected);
@@ -352,23 +373,25 @@ describe('Tempo real: expiração do token (e2e)', () => {
     req.on('error', () => undefined);
     try {
       const startedAt = Date.now();
-      const endedAt = await new Promise<number>((resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new Error('o stream não terminou após o exp')),
-          WAIT_MS,
-        );
-        req.on('response', (res) => {
-          expect(res.statusCode).toBe(200);
-          res.resume();
-          res.on('error', () => undefined);
-          res.on('end', () => {
-            clearTimeout(timer);
-            resolve(Date.now());
+      const result = await new Promise<{ status?: number; endedAt: number }>(
+        (resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error('o stream não terminou após o exp')),
+            WAIT_MS,
+          );
+          req.on('response', (res) => {
+            res.resume();
+            res.on('error', () => undefined);
+            res.on('end', () => {
+              clearTimeout(timer);
+              resolve({ status: res.statusCode, endedAt: Date.now() });
+            });
           });
-        });
-        req.end();
-      });
-      expect(endedAt - startedAt).toBeLessThan(2_500);
+          req.end();
+        },
+      );
+      expect(result.status).toBe(200);
+      expect(result.endedAt - startedAt).toBeLessThan(2_500);
     } finally {
       req.destroy();
     }

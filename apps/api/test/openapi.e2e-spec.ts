@@ -309,7 +309,19 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
 
   it('todo 401 das rotas com bearer documenta ErrorResponse', () => {
     const methods = ['get', 'post', 'put', 'patch', 'delete'];
-    let checked = 0;
+    // Rotas com bearer fora das listas acima (contrato de usuários e sessão).
+    const otherBearerRoutes: [string, string][] = [
+      ['/users', 'get'],
+      ['/users', 'post'],
+      ['/auth/me', 'get'],
+    ];
+    // Conjunto esperado: se uma operação sumir do documento, o teste falha.
+    const expected = new Set(
+      [...routes, ...adminRoutes, ...sharedRoutes, ...otherBearerRoutes].map(
+        ([path, method]) => `${method.toUpperCase()} ${path}`,
+      ),
+    );
+    const found = new Set<string>();
     for (const [path, item] of Object.entries<Record<string, any>>(doc.paths)) {
       for (const method of methods) {
         const operation = item[method];
@@ -323,10 +335,10 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
         expect(schema, `${method.toUpperCase()} ${path}`).toEqual({
           $ref: '#/components/schemas/ErrorResponse',
         });
-        checked++;
+        found.add(`${method.toUpperCase()} ${path}`);
       }
     }
-    expect(checked).toBeGreaterThanOrEqual(25);
+    expect([...found].sort()).toEqual([...expected].sort());
   });
 
   it('GET /events documenta o stream SSE com TabEvent e o 401', () => {

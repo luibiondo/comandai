@@ -19,6 +19,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 
   const document = SwaggerModule.createDocument(app, config);
   openAdditiveProperties(document.components?.schemas);
+  typeNullableRefs(document.components?.schemas);
   return document;
 }
 
@@ -34,7 +35,8 @@ function openAdditiveProperties(node: unknown): void {
     node.forEach(openAdditiveProperties);
   } else if (node && typeof node === 'object') {
     const record = node as Record<string, unknown>;
-    if (record.additionalProperties === false) delete record.additionalProperties;
+    if (record.additionalProperties === false)
+      delete record.additionalProperties;
     Object.values(record).forEach(openAdditiveProperties);
   }
 }
@@ -47,4 +49,27 @@ export function setupSwagger(app: INestApplication): void {
   SwaggerModule.setup('docs', app, () => buildOpenApiDocument(app), {
     jsonDocumentUrl: 'docs/json',
   });
+}
+
+/**
+ * Referência anulável (`{ nullable: true, allOf: [{ $ref }] }`) sem `type`: o
+ * swagger_parser só lê `nullable` junto de `type`, e gerava o campo como
+ * obrigatório e não nulo (quebrando a leitura de `closedBy: null`). Com
+ * `type: 'object'` o campo sai anulável (`TabDetailClosedBy?`). Continua
+ * OpenAPI 3.0 válido.
+ */
+function typeNullableRefs(node: unknown): void {
+  if (Array.isArray(node)) {
+    node.forEach(typeNullableRefs);
+  } else if (node && typeof node === 'object') {
+    const record = node as Record<string, unknown>;
+    if (
+      record.nullable === true &&
+      Array.isArray(record.allOf) &&
+      !record.type
+    ) {
+      record.type = 'object';
+    }
+    Object.values(record).forEach(typeNullableRefs);
+  }
 }

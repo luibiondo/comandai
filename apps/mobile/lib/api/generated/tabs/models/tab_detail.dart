@@ -2,7 +2,9 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'dining_table_ref.dart';
+import 'tab_detail_closed_by.dart';
+import 'tab_detail_dining_table.dart';
+import 'tab_detail_reopened_by.dart';
 import 'tab_detail_status.dart';
 import 'tab_item.dart';
 import 'tab_totals.dart';
@@ -36,8 +38,7 @@ class const TabDetail({
   )
   required final TabDetailStatus status,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final DiningTableRef diningTable,
+  @JsonKey(required: true) required final TabDetailDiningTable? diningTable,
 
   @JsonKey(required: true) required final String? customerName,
 
@@ -73,8 +74,7 @@ class const TabDetail({
   @JsonKey(required: true, disallowNullValue: true)
   required final List<TabItem> items,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final UserRef closedBy,
+  @JsonKey(required: true) required final TabDetailClosedBy? closedBy,
 
   @JsonKey(required: true) required final String? cancelReason,
 
@@ -86,8 +86,7 @@ class const TabDetail({
   )
   required final DateTime? reopenedAt,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final UserRef reopenedBy,
+  @JsonKey(required: true) required final TabDetailReopenedBy? reopenedBy,
 
   @JsonKey(required: true) required final String? reopenReason,
 

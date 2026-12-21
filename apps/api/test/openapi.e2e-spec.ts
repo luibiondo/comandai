@@ -114,6 +114,36 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
     expect(closed).toEqual([]);
   });
 
+  it('referências anuláveis têm type e nullable (geram campo anulável no Dart)', () => {
+    const s = doc.components.schemas;
+    const props: [string, string][] = [
+      ['TabDetail', 'diningTable'],
+      ['TabDetail', 'closedBy'],
+      ['TabDetail', 'reopenedBy'],
+      ['TabItem', 'canceledBy'],
+      ['TabSummary', 'diningTable'],
+    ];
+    for (const [schema, prop] of props) {
+      const p = s[schema].properties[prop];
+      expect(p, `${schema}.${prop}`).toMatchObject({
+        type: 'object',
+        nullable: true,
+      });
+      expect(p.allOf).toHaveLength(1);
+    }
+    const bad: string[] = [];
+    const walk = (n: unknown, path: string): void => {
+      if (Array.isArray(n)) n.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (n && typeof n === 'object') {
+        const r = n as Record<string, unknown>;
+        if (r.nullable === true && r.allOf && !r.type) bad.push(path);
+        for (const [k, v] of Object.entries(r)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(s, 'components.schemas');
+    expect(bad).toEqual([]);
+  });
+
   it('toda rota da fase 1 está no contrato com bearer', () => {
     for (const [path, method] of routes) {
       const operation = doc.paths[path]?.[method];

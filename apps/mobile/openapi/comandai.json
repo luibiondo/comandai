@@ -3322,7 +3322,8 @@
               {
                 "$ref": "#/components/schemas/DiningTableRef"
               }
-            ]
+            ],
+            "type": "object"
           },
           "customerName": {
             "nullable": true,
@@ -3362,7 +3363,8 @@
               {
                 "$ref": "#/components/schemas/UserRef"
               }
-            ]
+            ],
+            "type": "object"
           },
           "cancelReason": {
             "nullable": true,
@@ -3381,7 +3383,8 @@
               {
                 "$ref": "#/components/schemas/UserRef"
               }
-            ]
+            ],
+            "type": "object"
           },
           "reopenReason": {
             "nullable": true,
@@ -3523,7 +3526,8 @@
               {
                 "$ref": "#/components/schemas/UserRef"
               }
-            ]
+            ],
+            "type": "object"
           },
           "cancelReason": {
             "nullable": true,
@@ -3593,7 +3597,8 @@
               {
                 "$ref": "#/components/schemas/DiningTableRef"
               }
-            ]
+            ],
+            "type": "object"
           },
           "customerName": {
             "nullable": true,

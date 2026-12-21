@@ -1,0 +1,25 @@
+{
+  "id": "01930000-0000-7000-8000-0000000000a2",
+  "number": 50,
+  "status": "OPEN",
+  "diningTable": null,
+  "customerName": "Balcão",
+  "openedAt": "2026-12-02T16:59:15.576Z",
+  "openedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "closedAt": null,
+  "activeItemCount": 0,
+  "totals": {
+    "subtotalCents": 0,
+    "serviceFeeCents": 0,
+    "totalCents": 0
+  },
+  "items": [],
+  "closedBy": null,
+  "cancelReason": null,
+  "reopenedAt": null,
+  "reopenedBy": null,
+  "reopenReason": null
+}

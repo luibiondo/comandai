@@ -2,7 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'dining_table_ref.dart';
+import 'tab_summary_dining_table.dart';
 import 'tab_summary_status.dart';
 import 'tab_totals.dart';
 import 'user_ref.dart';
@@ -35,8 +35,7 @@ class const TabSummary({
   )
   required final TabSummaryStatus status,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final DiningTableRef diningTable,
+  @JsonKey(required: true) required final TabSummaryDiningTable? diningTable,
 
   @JsonKey(required: true) required final String? customerName,
 

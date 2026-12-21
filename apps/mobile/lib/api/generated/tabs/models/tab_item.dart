@@ -2,6 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'tab_item_canceled_by.dart';
 import 'user_ref.dart';
 
 part 'tab_item.freezed.dart';
@@ -66,8 +67,7 @@ class const TabItem({
   )
   required final DateTime? canceledAt,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final UserRef canceledBy,
+  @JsonKey(required: true) required final TabItemCanceledBy? canceledBy,
 
   @JsonKey(required: true) required final String? cancelReason,
 

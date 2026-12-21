@@ -51,11 +51,11 @@ abstract mixin class $TabSummaryCopyWith<$Res>  {
   factory $TabSummaryCopyWith(TabSummary value, $Res Function(TabSummary) _then) = _$TabSummaryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_number, toJson: TabSummary._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_status, toJson: TabSummary._write_status) TabSummaryStatus status,@JsonKey(required: true, disallowNullValue: true) DiningTableRef diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_openedAt, toJson: TabSummary._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabSummary._read_closedAt, toJson: TabSummary._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_activeItemCount, toJson: TabSummary._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(readValue: TabSummary._extras, fromJson: TabSummary._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_number, toJson: TabSummary._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_status, toJson: TabSummary._write_status) TabSummaryStatus status,@JsonKey(required: true) TabSummaryDiningTable? diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_openedAt, toJson: TabSummary._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabSummary._read_closedAt, toJson: TabSummary._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_activeItemCount, toJson: TabSummary._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(readValue: TabSummary._extras, fromJson: TabSummary._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$DiningTableRefCopyWith<$Res> get diningTable;$UserRefCopyWith<$Res> get openedBy;$TabTotalsCopyWith<$Res> get totals;
+$TabSummaryDiningTableCopyWith<$Res>? get diningTable;$UserRefCopyWith<$Res> get openedBy;$TabTotalsCopyWith<$Res> get totals;
 
 }
 /// @nodoc
@@ -68,13 +68,13 @@ class _$TabSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TabSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = null,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = freezed,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,Object? additionalProperties = null,}) {
   return _then(TabSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as TabSummaryStatus,diningTable: null == diningTable ? _self.diningTable : diningTable // ignore: cast_nullable_to_non_nullable
-as DiningTableRef,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
+as TabSummaryStatus,diningTable: freezed == diningTable ? _self.diningTable : diningTable // ignore: cast_nullable_to_non_nullable
+as TabSummaryDiningTable?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
 as String?,openedAt: null == openedAt ? _self.openedAt : openedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,openedBy: null == openedBy ? _self.openedBy : openedBy // ignore: cast_nullable_to_non_nullable
 as UserRef,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
@@ -88,9 +88,12 @@ as Map<String, Object?>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$DiningTableRefCopyWith<$Res> get diningTable {
-  
-  return $DiningTableRefCopyWith<$Res>(_self.diningTable, (value) {
+$TabSummaryDiningTableCopyWith<$Res>? get diningTable {
+    if (_self.diningTable == null) {
+    return null;
+  }
+
+  return $TabSummaryDiningTableCopyWith<$Res>(_self.diningTable!, (value) {
     return _then(_self.copyWith(diningTable: value));
   });
 }/// Create a copy of TabSummary

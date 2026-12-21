@@ -25,7 +25,6 @@ TabSummary _$TabSummaryFromJson(Map<String, dynamic> json) {
       'id',
       'number',
       'status',
-      'diningTable',
       'openedAt',
       'openedBy',
       'activeItemCount',
@@ -36,9 +35,11 @@ TabSummary _$TabSummaryFromJson(Map<String, dynamic> json) {
     id: json['id'] as String,
     number: TabSummary._read_number(json['number']),
     status: TabSummary._read_status(json['status']),
-    diningTable: DiningTableRef.fromJson(
-      json['diningTable'] as Map<String, dynamic>,
-    ),
+    diningTable: json['diningTable'] == null
+        ? null
+        : TabSummaryDiningTable.fromJson(
+            json['diningTable'] as Map<String, dynamic>,
+          ),
     customerName: json['customerName'] as String?,
     openedAt: TabSummary._read_openedAt(json['openedAt']),
     openedBy: UserRef.fromJson(json['openedBy'] as Map<String, dynamic>),
@@ -59,7 +60,7 @@ Map<String, dynamic> _$TabSummaryToJson(TabSummary instance) =>
       'id': instance.id,
       'number': ?TabSummary._write_number(instance.number),
       'status': ?TabSummary._write_status(instance.status),
-      'diningTable': instance.diningTable.toJson(),
+      'diningTable': instance.diningTable?.toJson(),
       'customerName': instance.customerName,
       'openedAt': ?TabSummary._write_openedAt(instance.openedAt),
       'openedBy': instance.openedBy.toJson(),

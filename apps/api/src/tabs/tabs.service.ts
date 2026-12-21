@@ -143,31 +143,50 @@ export class TabsService {
     }
   }
 
-  /** Troca mesa, número e/ou nome do cliente de uma comanda aberta. */
+  /**
+   * Troca mesa, número e/ou nome do cliente de uma comanda aberta.
+   * Reenvio que não muda nada devolve 200 sem gravar e sem emitir `tab.updated`.
+   */
   async update(
     user: AuthUser,
     id: string,
     input: UpdateTabRequest,
   ): Promise<TabDetail> {
     const { restaurantId } = user;
+    let changed = false;
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockOpenTab(tx, restaurantId, id);
-        if (input.diningTableId) {
-          await this.assertActiveDiningTable(
-            tx,
-            restaurantId,
-            input.diningTableId,
-          );
-        }
-        await tx.tab.update({
+        const current = await tx.tab.findUniqueOrThrow({
           where: { id },
-          data: {
-            number: input.number,
-            diningTableId: input.diningTableId,
-            customerName: input.customerName,
-          },
+          select: { number: true, diningTableId: true, customerName: true },
         });
+        const data: Prisma.TabUncheckedUpdateInput = {};
+        if (input.number !== undefined && input.number !== current.number) {
+          data.number = input.number;
+        }
+        if (
+          input.diningTableId !== undefined &&
+          input.diningTableId !== current.diningTableId
+        ) {
+          if (input.diningTableId) {
+            await this.assertActiveDiningTable(
+              tx,
+              restaurantId,
+              input.diningTableId,
+            );
+          }
+          data.diningTableId = input.diningTableId;
+        }
+        if (
+          input.customerName !== undefined &&
+          input.customerName !== current.customerName
+        ) {
+          data.customerName = input.customerName;
+        }
+        if (Object.keys(data).length === 0) return;
+        await tx.tab.update({ where: { id }, data });
+        changed = true;
       });
     } catch (error) {
       if (uniqueViolationConstraint(error) === OPEN_NUMBER_INDEX) {
@@ -175,7 +194,7 @@ export class TabsService {
       }
       throw error;
     }
-    this.events.publish(restaurantId, 'tab.updated', id);
+    if (changed) this.events.publish(restaurantId, 'tab.updated', id);
     return this.findOne(user, id);
   }
 

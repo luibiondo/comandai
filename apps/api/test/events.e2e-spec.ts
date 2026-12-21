@@ -270,6 +270,11 @@ describe('Tempo real: GET /events (e2e)', () => {
     await cancelItem(tabId, itemId).expect(409); // comanda fechada
     // Marcador: qualquer evento indevido teria chegado antes dele.
     await patchTab(otherId, { customerName: 'Marcador' }).expect(200);
+    await patchTab(otherId, { customerName: 'Marcador' }).expect(200); // sem mudança
+    await patchTab(otherId, { number: 2 }).expect(200); // sem mudança
+    // Segundo marcador: o PATCH repetido acima não pode ter emitido nada.
+    const lastId = uuidv7();
+    await openTab({ id: lastId, number: 3 }).expect(201);
 
     const expected = [
       ['tab.opened', 'tab.opened', tabId],
@@ -277,6 +282,7 @@ describe('Tempo real: GET /events (e2e)', () => {
       ['tab.closed', 'tab.closed', tabId],
       ['tab.opened', 'tab.opened', otherId],
       ['tab.updated', 'tab.updated', otherId],
+      ['tab.opened', 'tab.opened', lastId],
     ];
     expect(summary(await sse.waitFor(expected.length))).toEqual(expected);
   });

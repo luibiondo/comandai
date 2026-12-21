@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { setupSwagger } from '../../src/swagger.js';
@@ -24,6 +24,8 @@ export interface TestAppOptions {
    * Serve para provar que nenhuma consulta depende do fuso da sessão.
    */
   sessionTimeZone?: string;
+  /** Ajustes extras no módulo antes de compilar (ex.: trocar um provider). */
+  configure?: (builder: TestingModuleBuilder) => void;
 }
 
 /** App real (com Swagger), ligado ao banco de teste via DATABASE_URL do vitest. */
@@ -40,6 +42,7 @@ export async function createTestApp(
         } as unknown as ConfigService),
     });
   }
+  options.configure?.(builder);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);

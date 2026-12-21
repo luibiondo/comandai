@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
+import { TabEventsPublisher } from '../events/tab-events.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -36,7 +37,10 @@ export const numberInUseError = () =>
 
 @Injectable()
 export class TabsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: TabEventsPublisher,
+  ) {}
 
   /**
    * OPEN: todas, por número, sem paginação. Histórico (CLOSED/CANCELED): por id
@@ -134,6 +138,7 @@ export class TabsService {
         }
         throw numberInUseError();
       }
+      this.events.publish(user.restaurantId, 'tab.opened', id);
       return this.findOne(user, id);
     }
   }
@@ -170,6 +175,7 @@ export class TabsService {
       }
       throw error;
     }
+    this.events.publish(restaurantId, 'tab.updated', id);
     return this.findOne(user, id);
   }
 

@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
+import { TabEventsPublisher } from '../events/tab-events.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,6 +31,7 @@ export class TabClosingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tabsService: TabsService,
+    private readonly events: TabEventsPublisher,
   ) {}
 
   /**
@@ -94,10 +96,11 @@ export class TabClosingService {
     input: ReopenTabRequest,
   ): Promise<TabDetail> {
     const { restaurantId } = user;
+    let reopened: boolean;
     try {
-      await this.prisma.$transaction(async (tx) => {
+      reopened = await this.prisma.$transaction(async (tx) => {
         const status = await lockTab(tx, restaurantId, id);
-        if (status === 'OPEN') return;
+        if (status === 'OPEN') return false;
         if (status === 'CANCELED') {
           throw new DomainError(
             HttpStatus.CONFLICT,
@@ -120,6 +123,7 @@ export class TabClosingService {
             reopenReason: input.reason,
           },
         });
+        return true;
       });
     } catch (error) {
       if (uniqueViolationConstraint(error) === OPEN_NUMBER_INDEX) {
@@ -127,6 +131,7 @@ export class TabClosingService {
       }
       throw error;
     }
+    if (reopened) this.events.publish(restaurantId, 'tab.reopened', id);
     return this.tabsService.findOne(user, id);
   }
 
@@ -158,7 +163,8 @@ export class TabClosingService {
   /**
    * Trava a comanda aberta e aplica `work` na mesma transação. Se a comanda já
    * estava no estado `target`, devolve-a sem mexer (reenvio ou corrida: o outro
-   * pedido terminou enquanto este esperava a trava).
+   * pedido terminou enquanto este esperava a trava). Só publica o evento
+   * quando a transação desta chamada encerrou a comanda.
    */
   private async finish(
     user: AuthUser,
@@ -186,6 +192,11 @@ export class TabClosingService {
       }
       throw error;
     }
+    this.events.publish(
+      restaurantId,
+      target === 'CLOSED' ? 'tab.closed' : 'tab.canceled',
+      id,
+    );
     return this.tabsService.findOne(user, id);
   }
 

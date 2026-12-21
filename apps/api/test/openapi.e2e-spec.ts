@@ -214,4 +214,29 @@ describe('Contrato OpenAPI (fase 1)', () => {
       ),
     ).toBe(true);
   });
+
+  it('GET /events documenta o stream SSE com TabEvent e o 401', () => {
+    const operation = doc.paths['/events'].get;
+    expect(operation.security).toEqual([{ bearer: [] }]);
+    expect(
+      operation.responses['200'].content['text/event-stream'].schema,
+    ).toEqual({ $ref: '#/components/schemas/TabEvent' });
+    expect(
+      operation.responses['401'].content['application/json'].schema,
+    ).toEqual({ $ref: '#/components/schemas/ErrorResponse' });
+    expect(doc.components.schemas.TabEvent.properties.type.enum).toEqual([
+      'tab.opened',
+      'tab.updated',
+      'tab.items_added',
+      'tab.item_canceled',
+      'tab.closed',
+      'tab.canceled',
+      'tab.reopened',
+    ]);
+    expect(doc.components.schemas.TabEvent.required).toEqual([
+      'type',
+      'tabId',
+      'at',
+    ]);
+  });
 });

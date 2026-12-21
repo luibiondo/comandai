@@ -8,9 +8,21 @@ import { Prisma } from '../generated/prisma/client.js';
  * (ex.: `tabs_pkey`, `tabs_restaurant_id_number_open_key`).
  */
 export function uniqueViolationConstraint(error: unknown): string | null {
+  return violatedConstraint(error, 'P2002');
+}
+
+/**
+ * Nome da FK violada (erro P2003), ou `null` se o erro for outro. Mesmo formato
+ * de `meta` do P2002 (ex.: `products_category_id_fkey`).
+ */
+export function foreignKeyViolationConstraint(error: unknown): string | null {
+  return violatedConstraint(error, 'P2003');
+}
+
+function violatedConstraint(error: unknown, code: string): string | null {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-    error.code !== 'P2002'
+    error.code !== code
   ) {
     return null;
   }

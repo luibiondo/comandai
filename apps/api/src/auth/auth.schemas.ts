@@ -10,6 +10,23 @@ export const loginSchema = z
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Regra de senha nova (criar usuário, trocar ou redefinir senha). */
+export const newPasswordSchema = z
+  .string()
+  .min(8, 'a senha precisa ter pelo menos 8 caracteres')
+  .max(128);
+
+export const changeOwnPasswordRequestSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(128),
+    newPassword: newPasswordSchema,
+  })
+  .meta({ id: 'ChangeOwnPasswordRequest' });
+
+export type ChangeOwnPasswordRequest = z.infer<
+  typeof changeOwnPasswordRequestSchema
+>;
+
 export const refreshTokenRequestSchema = z
   .object({
     refreshToken: z.string().min(1).max(512),
@@ -46,3 +63,18 @@ export const loginResponseSchema = tokenResponseSchema
   .meta({ id: 'LoginResponse' });
 
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
+
+export const signupRequestSchema = z
+  .object({
+    restaurantName: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(120),
+    email: z.email().max(254),
+    password: newPasswordSchema,
+  })
+  .meta({
+    id: 'SignupRequest',
+    description:
+      'Cria o restaurante e o primeiro usuário (ADMIN), que já sai logado.',
+  });
+
+export type SignupRequest = z.infer<typeof signupRequestSchema>;

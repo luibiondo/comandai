@@ -14,6 +14,25 @@ const duration = z
     return Number(value.slice(0, -1)) * DURATION_UNITS[unit];
   });
 
+/**
+ * Lista separada por vírgula (ex.: "http://a.com, http://b.com"), sem itens vazios.
+ * Precisa ter ao menos uma origem: vazio (ou só vírgulas/espaços) é erro de
+ * configuração, não "ninguém liberado".
+ */
+const originList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z
+      .array(z.string())
+      .min(1, 'informe ao menos uma origem (ou remova a variável)'),
+  );
+
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -25,6 +44,8 @@ export const envSchema = z.object({
   ACCESS_TOKEN_EXPIRES_IN: duration.prefault('15m'),
   /** Validade do refresh token, em segundos. Renovada a cada troca (rotação). */
   REFRESH_TOKEN_EXPIRES_IN: duration.prefault('30d'),
+  /** Origens do portal web liberadas no CORS (lista separada por vírgula). */
+  WEB_ORIGINS: originList.prefault('http://localhost:3000'),
 });
 
 export type Env = z.infer<typeof envSchema>;

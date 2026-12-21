@@ -23,7 +23,8 @@ import { normalizeEmail } from './password.js';
         verifyOptions: { algorithms: ['HS256'] },
       }),
     }),
-    // Só a rota de login usa o ThrottlerGuard. O limite é por IP + e-mail: vários garçons
+    // Só login, signup e me/password usam o ApiThrottlerGuard (subclasse do ThrottlerGuard
+    // com 429 no formato ErrorResponse). No login o limite é por IP + e-mail: vários garçons
     // no mesmo Wi-Fi não se bloqueiam, mas cada conta aguenta só 5 tentativas por minuto.
     ThrottlerModule.forRoot({
       throttlers: [
@@ -34,6 +35,10 @@ import { normalizeEmail } from './password.js';
           getTracker: (req) =>
             `${req.ip}:${normalizeEmail(typeof req.body?.email === 'string' ? req.body.email : '')}`,
         },
+        // Cadastro: 3 por hora por IP. Todo throttler nomeado vale para toda rota com
+        // ThrottlerGuard, então login e me/password dão @SkipThrottle({ signup: true })
+        // e o signup dá @SkipThrottle({ login: true }): um limite não afeta o outro.
+        { name: 'signup', ttl: 3_600_000, limit: 3 },
       ],
     }),
   ],

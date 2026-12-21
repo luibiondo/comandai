@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
+import { TabEventsPublisher } from '../events/tab-events.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -33,6 +34,7 @@ export class TabItemsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tabsService: TabsService,
+    private readonly events: TabEventsPublisher,
   ) {}
 
   /**
@@ -50,12 +52,13 @@ export class TabItemsService {
     }
 
     const { restaurantId } = user;
+    let added: boolean;
     try {
-      await this.prisma.$transaction(async (tx) => {
+      added = await this.prisma.$transaction(async (tx) => {
         await lockOpenTab(tx, restaurantId, tabId);
         const fresh = await this.withoutReplays(tx, tabId, input.items);
         // Reenvio simultâneo: a outra requisição lançou tudo enquanto esta esperava a trava.
-        if (fresh.length === 0) return;
+        if (fresh.length === 0) return false;
         const items = await this.priceItems(tx, restaurantId, fresh);
         // `seq` (a ordem de lançamento) segue a ordem das linhas do INSERT.
         await tx.tabItem.createMany({
@@ -70,6 +73,7 @@ export class TabItemsService {
             createdById: user.id,
           })),
         });
+        return true;
       });
     } catch (error) {
       // Corrida: outra comanda gravou o mesmo id depois da busca em `withoutReplays`.
@@ -87,6 +91,7 @@ export class TabItemsService {
       }
       throw error;
     }
+    if (added) this.events.publish(restaurantId, 'tab.items_added', tabId);
     return this.tabsService.findOne(user, tabId);
   }
 
@@ -103,8 +108,9 @@ export class TabItemsService {
     input: CancelRequest,
   ): Promise<TabDetail> {
     const { restaurantId } = user;
+    let canceled: boolean;
     try {
-      await this.cancelInOpenTab(user, tabId, itemId, input);
+      canceled = await this.cancelInOpenTab(user, tabId, itemId, input);
     } catch (error) {
       // Reenvio depois de a comanda fechar ou ser cancelada: o item já cancelado
       // devolve o estado atual (A.2).
@@ -117,18 +123,24 @@ export class TabItemsService {
       }
       throw error;
     }
+    if (canceled) {
+      this.events.publish(restaurantId, 'tab.item_canceled', tabId);
+    }
     return this.tabsService.findOne(user, tabId);
   }
 
-  /** Trava a comanda aberta e cancela o item (no-op se já cancelado). */
+  /**
+   * Trava a comanda aberta e cancela o item (no-op se já cancelado). Devolve se
+   * cancelou agora.
+   */
   private async cancelInOpenTab(
     user: AuthUser,
     tabId: string,
     itemId: string,
     input: CancelRequest,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { restaurantId } = user;
-    await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       await lockOpenTab(tx, restaurantId, tabId);
       const item = await tx.tabItem.findFirst({
         where: { id: itemId, tabId, restaurantId },
@@ -141,7 +153,7 @@ export class TabItemsService {
           'Item não encontrado nesta comanda',
         );
       }
-      if (item.canceledAt) return;
+      if (item.canceledAt) return false;
       if (
         user.role === UserRole.EMPLOYEE &&
         Date.now() - item.createdAt.getTime() > ITEM_CANCEL_WINDOW_MS
@@ -160,6 +172,7 @@ export class TabItemsService {
           cancelReason: input.reason,
         },
       });
+      return true;
     });
   }
 

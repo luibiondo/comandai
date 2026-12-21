@@ -87,6 +87,22 @@ export const cancelRequestSchema = z
 
 export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 
+export const reopenTabRequestSchema = z
+  .object({
+    /** Motivo obrigatório (antifraude); fica gravado na comanda. */
+    reason: z.string().trim().min(3).max(200).meta({
+      description:
+        'Por que a comanda fechada foi reaberta (3 a 200 caracteres).',
+    }),
+  })
+  .meta({
+    id: 'ReopenTabRequest',
+    description:
+      'Reabre uma comanda fechada. Se a mesa dela foi desativada, a comanda volta sem mesa.',
+  });
+
+export type ReopenTabRequest = z.infer<typeof reopenTabRequestSchema>;
+
 export const closeTabRequestSchema = z
   .object({
     /** `false` dispensa a taxa de serviço (fica 0 nos totais congelados). */
@@ -146,6 +162,13 @@ export const tabDetailSchema = tabSummarySchema
     items: z.array(tabItemSchema),
     closedBy: userRefSchema.nullable(),
     cancelReason: z.string().nullable(),
+    /** Última reabertura (só ADMIN reabre comanda fechada); `null` se nunca foi reaberta. */
+    reopenedAt: z.iso.datetime().nullable().meta({
+      description:
+        'Quando a comanda foi reaberta pela última vez; null se nunca foi.',
+    }),
+    reopenedBy: userRefSchema.nullable(),
+    reopenReason: z.string().nullable(),
   })
   .meta({ id: 'TabDetail' });
 
@@ -153,15 +176,40 @@ export type TabDetail = z.infer<typeof tabDetailSchema>;
 
 // Sem `.meta({ id })`: com id o schema vira `$ref` e o Swagger deixa de
 // expandi-lo em parâmetros de query (a rota ficava com `parameters: []`).
-export const listTabsQuerySchema = z.object({
-  /** Padrão `OPEN`: todas as abertas, por número. Os demais são o histórico, paginado. */
-  status: z.enum(TabStatus).default('OPEN'),
-  diningTableId: z.uuid().optional(),
-  number: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  /** `id` do último item da página anterior (só no histórico). */
-  cursor: z.uuid().optional(),
-});
+export const listTabsQuerySchema = z
+  .object({
+    /** Padrão `OPEN`: todas as abertas, por número. Os demais são o histórico, paginado. */
+    status: z.enum(TabStatus).default('OPEN'),
+    diningTableId: z.uuid().optional(),
+    number: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    /** `id` do último item da página anterior (só no histórico). */
+    cursor: z.uuid().optional(),
+    closedFrom: z.iso.datetime({ offset: true }).optional().meta({
+      description:
+        'Só no histórico (CLOSED/CANCELED): encerradas a partir deste instante (inclusive).',
+    }),
+    closedTo: z.iso.datetime({ offset: true }).optional().meta({
+      description:
+        'Só no histórico (CLOSED/CANCELED): encerradas antes deste instante (exclusivo).',
+    }),
+  })
+  .refine(
+    (query) =>
+      query.status !== 'OPEN' ||
+      (query.closedFrom === undefined && query.closedTo === undefined),
+    {
+      message: 'closedFrom e closedTo só valem com status CLOSED ou CANCELED',
+      path: ['status'],
+    },
+  )
+  .refine(
+    (query) =>
+      query.closedFrom === undefined ||
+      query.closedTo === undefined ||
+      Date.parse(query.closedFrom) < Date.parse(query.closedTo),
+    { message: 'closedFrom deve ser anterior a closedTo', path: ['closedTo'] },
+  );
 
 export type ListTabsQuery = z.infer<typeof listTabsQuerySchema>;
 

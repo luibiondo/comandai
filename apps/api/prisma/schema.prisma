@@ -38,6 +38,10 @@ model Restaurant {
   name              String
   /// Taxa de serviço sugerida na pré-conta, em % (0 a 30; CHECK só na migration).
   serviceFeePercent Int      @default(10) @map("service_fee_percent")
+  /// Fuso IANA do restaurante (datas de calendário do relatório).
+  timezone          String   @default("America/Sao_Paulo")
+  /// Hora de corte do "dia" no relatório (0 a 11; CHECK só na migration): fechar antes disso conta no dia anterior.
+  dayCutoffHour     Int      @default(5) @map("day_cutoff_hour")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
@@ -54,20 +58,24 @@ model Restaurant {
 /// Usuário do sistema. Pertence a um único restaurante.
 /// O e-mail é único no sistema todo para o login não precisar informar o restaurante.
 model User {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  restaurantId String   @map("restaurant_id") @db.Uuid
-  name         String
+  id             String   @id @default(uuid(7)) @db.Uuid
+  restaurantId   String   @map("restaurant_id") @db.Uuid
+  name           String
   /// Sempre salvo em minúsculas (normalizado na camada de serviço).
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         UserRole
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  email          String   @unique
+  passwordHash   String   @map("password_hash")
+  role           UserRole
+  isActive       Boolean  @default(true) @map("is_active")
+  /// Incrementado a cada revogação geral de sessões (desativar, trocar/redefinir senha).
+  /// O access token carrega a versão (`ver`) e deixa de valer quando ela muda.
+  sessionVersion Int      @default(0) @map("session_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   restaurant    Restaurant     @relation(fields: [restaurantId], references: [id])
   openedTabs    Tab[]          @relation("TabOpenedBy")
   closedTabs    Tab[]          @relation("TabClosedBy")
+  reopenedTabs  Tab[]          @relation("TabReopenedBy")
   createdItems  TabItem[]      @relation("TabItemCreatedBy")
   canceledItems TabItem[]      @relation("TabItemCanceledBy")
   refreshTokens RefreshToken[]
@@ -149,16 +157,22 @@ model Tab {
   subtotalCents   Int?      @map("subtotal_cents")
   serviceFeeCents Int?      @map("service_fee_cents")
   totalCents      Int?      @map("total_cents")
+  /// Reabertura (só ADMIN): quando, quem e por quê.
+  reopenedAt      DateTime? @map("reopened_at")
+  reopenedById    String?   @map("reopened_by_id") @db.Uuid
+  reopenReason    String?   @map("reopen_reason")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   restaurant  Restaurant   @relation(fields: [restaurantId], references: [id])
   diningTable DiningTable? @relation(fields: [diningTableId], references: [id])
   openedBy    User         @relation("TabOpenedBy", fields: [openedById], references: [id])
   closedBy    User?        @relation("TabClosedBy", fields: [closedById], references: [id])
+  reopenedBy  User?        @relation("TabReopenedBy", fields: [reopenedById], references: [id])
   items       TabItem[]
 
   @@unique([restaurantId, number], map: "tabs_restaurant_id_number_open_key", where: raw("status = 'OPEN'"))
   @@index([restaurantId, status])
+  @@index([restaurantId, status, closedAt])
   @@index([diningTableId])
   @@map("tabs")
 }

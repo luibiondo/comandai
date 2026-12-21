@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { uniqueViolationConstraint } from '../common/prisma-errors.js';
+import { TabEventsPublisher } from '../events/tab-events.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -21,13 +22,13 @@ import type {
 } from './tabs.schemas.js';
 
 /** Índice único parcial: um único número por restaurante entre as comandas OPEN. */
-const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
+export const OPEN_NUMBER_INDEX = 'tabs_restaurant_id_number_open_key';
 const TAB_PRIMARY_KEY = 'tabs_pkey';
 
 /** Novas tentativas ao escolher o número automaticamente (corrida com outra abertura). */
 const MAX_AUTO_NUMBER_RETRIES = 3;
 
-const numberInUseError = () =>
+export const numberInUseError = () =>
   new DomainError(
     HttpStatus.CONFLICT,
     'TAB_NUMBER_IN_USE',
@@ -36,11 +37,15 @@ const numberInUseError = () =>
 
 @Injectable()
 export class TabsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: TabEventsPublisher,
+  ) {}
 
   /**
    * OPEN: todas, por número, sem paginação. Histórico (CLOSED/CANCELED): por id
-   * decrescente (UUID v7: mais recentes primeiro), paginado por cursor.
+   * decrescente (UUID v7: mais recentes primeiro), paginado por cursor e
+   * opcionalmente filtrado pelo período de encerramento (`closedAt`).
    */
   async list(user: AuthUser, query: ListTabsQuery): Promise<TabPage> {
     const { restaurantId } = user;
@@ -51,6 +56,15 @@ export class TabsService {
       diningTableId: query.diningTableId,
       number: query.number,
       ...(!isOpen && query.cursor ? { id: { lt: query.cursor } } : {}),
+      // `closedFrom ≤ closedAt < closedTo`; o schema recusa as datas com OPEN.
+      ...(query.closedFrom || query.closedTo
+        ? {
+            closedAt: {
+              gte: query.closedFrom ? new Date(query.closedFrom) : undefined,
+              lt: query.closedTo ? new Date(query.closedTo) : undefined,
+            },
+          }
+        : {}),
     };
     const [restaurant, rows] = await Promise.all([
       this.prisma.restaurant.findUniqueOrThrow({
@@ -124,35 +138,55 @@ export class TabsService {
         }
         throw numberInUseError();
       }
+      this.events.publish(user.restaurantId, 'tab.opened', id);
       return this.findOne(user, id);
     }
   }
 
-  /** Troca mesa, número e/ou nome do cliente de uma comanda aberta. */
+  /**
+   * Troca mesa, número e/ou nome do cliente de uma comanda aberta.
+   * Reenvio que não muda nada devolve 200 sem gravar e sem emitir `tab.updated`.
+   */
   async update(
     user: AuthUser,
     id: string,
     input: UpdateTabRequest,
   ): Promise<TabDetail> {
     const { restaurantId } = user;
+    let changed = false;
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockOpenTab(tx, restaurantId, id);
-        if (input.diningTableId) {
-          await this.assertActiveDiningTable(
-            tx,
-            restaurantId,
-            input.diningTableId,
-          );
-        }
-        await tx.tab.update({
+        const current = await tx.tab.findUniqueOrThrow({
           where: { id },
-          data: {
-            number: input.number,
-            diningTableId: input.diningTableId,
-            customerName: input.customerName,
-          },
+          select: { number: true, diningTableId: true, customerName: true },
         });
+        const data: Prisma.TabUncheckedUpdateInput = {};
+        if (input.number !== undefined && input.number !== current.number) {
+          data.number = input.number;
+        }
+        if (
+          input.diningTableId !== undefined &&
+          input.diningTableId !== current.diningTableId
+        ) {
+          if (input.diningTableId) {
+            await this.assertActiveDiningTable(
+              tx,
+              restaurantId,
+              input.diningTableId,
+            );
+          }
+          data.diningTableId = input.diningTableId;
+        }
+        if (
+          input.customerName !== undefined &&
+          input.customerName !== current.customerName
+        ) {
+          data.customerName = input.customerName;
+        }
+        if (Object.keys(data).length === 0) return;
+        await tx.tab.update({ where: { id }, data });
+        changed = true;
       });
     } catch (error) {
       if (uniqueViolationConstraint(error) === OPEN_NUMBER_INDEX) {
@@ -160,6 +194,7 @@ export class TabsService {
       }
       throw error;
     }
+    if (changed) this.events.publish(restaurantId, 'tab.updated', id);
     return this.findOne(user, id);
   }
 
@@ -194,10 +229,14 @@ export class TabsService {
     restaurantId: string,
     diningTableId: string,
   ): Promise<void> {
-    const table = await tx.diningTable.findFirst({
-      where: { id: diningTableId, restaurantId, isActive: true },
-      select: { id: true },
-    });
+    // `FOR SHARE`: trava a mesa até o fim da transação, para a desativação
+    // (`FOR UPDATE`) esperar esta abertura (e vice-versa) em vez de passar.
+    const [table] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM dining_tables
+      WHERE id = ${diningTableId}::uuid
+        AND restaurant_id = ${restaurantId}::uuid
+        AND is_active
+      FOR SHARE`;
     if (!table) {
       throw new DomainError(
         HttpStatus.NOT_FOUND,

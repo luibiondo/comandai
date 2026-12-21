@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { hashPassword } from '../src/auth/password.js';
+import { errorResponseSchema } from '../src/common/domain-error.js';
 import { hashRefreshToken } from '../src/auth/refresh-token.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupSwagger } from '../src/swagger.js';
@@ -92,7 +93,12 @@ describe('Auth e usuários (e2e)', () => {
     it('responde 429 depois de muitas tentativas para o mesmo e-mail', async () => {
       for (let i = 0; i < 5; i++)
         await login('admin@a.com', 'errada').expect(401);
-      await login('admin@a.com', 'errada').expect(429);
+      const limited = await login('admin@a.com', 'errada').expect(429);
+      expect(errorResponseSchema.parse(limited.body)).toMatchObject({
+        statusCode: 429,
+        code: 'TOO_MANY_REQUESTS',
+        error: 'Too Many Requests',
+      });
       // Outro e-mail do mesmo IP (ex.: outro garçom no Wi-Fi do restaurante) continua podendo entrar.
       await login('garcom@a.com').expect(200);
     });
@@ -209,15 +215,26 @@ describe('Auth e usuários (e2e)', () => {
   });
 
   describe('GET /auth/me', () => {
-    it('responde 401 sem token', async () => {
-      await request(app.getHttpServer()).get('/auth/me').expect(401);
+    it('responde 401 sem token, com corpo ErrorResponse completo', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/auth/me')
+        .expect(401);
+      expect(errorResponseSchema.parse(res.body)).toMatchObject({
+        statusCode: 401,
+        error: 'Unauthorized',
+        message: 'Não autenticado',
+      });
     });
 
-    it('responde 401 com token inválido', async () => {
-      await request(app.getHttpServer())
+    it('responde 401 com token inválido, com corpo ErrorResponse completo', async () => {
+      const res = await request(app.getHttpServer())
         .get('/auth/me')
         .set('Authorization', 'Bearer token.invalido.aqui')
         .expect(401);
+      expect(errorResponseSchema.parse(res.body)).toMatchObject({
+        statusCode: 401,
+        error: 'Unauthorized',
+      });
     });
 
     it('devolve o usuário do token', async () => {

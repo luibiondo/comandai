@@ -81,6 +81,7 @@ describe('GET /dining-tables (e2e)', () => {
     expect(res.body[0]).toEqual({
       id: fx.a.tables.t1,
       number: 1,
+      isActive: true,
       openTabCount: 2,
       openSince: older.toISOString(),
       openSubtotalCents: 7200,
@@ -88,6 +89,7 @@ describe('GET /dining-tables (e2e)', () => {
     expect(res.body[1]).toEqual({
       id: fx.a.tables.t2,
       number: 2,
+      isActive: true,
       openTabCount: 0,
       openSince: null,
       openSubtotalCents: 0,

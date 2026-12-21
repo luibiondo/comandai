@@ -36,6 +36,8 @@ describe('GET /restaurant (e2e)', () => {
       id: fx.a.id,
       name: 'Restaurante A',
       serviceFeePercent: 10,
+      timezone: 'America/Sao_Paulo',
+      dayCutoffHour: 5,
     });
   });
 

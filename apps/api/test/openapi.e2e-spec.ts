@@ -16,6 +16,30 @@ const routes: [string, string][] = [
   ['/tabs/{id}/items/{itemId}/cancel', 'post'],
   ['/tabs/{id}/close', 'post'],
   ['/tabs/{id}/cancel', 'post'],
+  ['/tabs/{id}/reopen', 'post'],
+];
+
+// Contrato da fase 2 (rotas do portal admin).
+const adminRoutes: [string, string][] = [
+  ['/restaurant', 'patch'],
+  ['/categories', 'get'],
+  ['/categories', 'post'],
+  ['/categories/{id}', 'patch'],
+  ['/categories/{id}', 'delete'],
+  ['/products', 'get'],
+  ['/products', 'post'],
+  ['/products/{id}', 'patch'],
+  ['/dining-tables', 'post'],
+  ['/dining-tables/{id}', 'patch'],
+  ['/users/{id}', 'patch'],
+  ['/users/{id}/password', 'post'],
+  ['/tabs/{id}/reopen', 'post'],
+  ['/reports/sales', 'get'],
+];
+
+const sharedRoutes: [string, string][] = [
+  ['/auth/me/password', 'patch'],
+  ['/events', 'get'],
 ];
 
 const schemaNames = [
@@ -33,14 +57,33 @@ const schemaNames = [
   'AddTabItemsRequest',
   'CancelRequest',
   'CloseTabRequest',
+  'ReopenTabRequest',
   'TabItem',
   'TabSummary',
   'TabDetail',
   'TabPage',
   'ErrorResponse',
+  'UpdateRestaurantRequest',
+  'Category',
+  'CreateCategoryRequest',
+  'UpdateCategoryRequest',
+  'Product',
+  'CreateProductRequest',
+  'UpdateProductRequest',
+  'CreateDiningTableRequest',
+  'UpdateDiningTableRequest',
+  'User',
+  'UpdateUserRequest',
+  'SetPasswordRequest',
+  'ChangeOwnPasswordRequest',
+  'TokenResponse',
+  'SignupRequest',
+  'LoginResponse',
+  'SalesReport',
+  'TabEvent',
 ];
 
-describe('Contrato OpenAPI (fase 1)', () => {
+describe('Contrato OpenAPI (fases 1 e 2)', () => {
   let app: INestApplication;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let doc: any;
@@ -63,6 +106,57 @@ describe('Contrato OpenAPI (fase 1)', () => {
         { bearer: [] },
       ]);
     }
+  });
+
+  it('toda rota da fase 2 está no contrato com bearer', () => {
+    for (const [path, method] of [...adminRoutes, ...sharedRoutes]) {
+      const operation = doc.paths[path]?.[method];
+      expect(operation, `${method.toUpperCase()} ${path}`).toBeDefined();
+      expect(operation.security, `${method} ${path} security`).toEqual([
+        { bearer: [] },
+      ]);
+    }
+  });
+
+  it('as rotas ADMIN documentam o 403 com ErrorResponse', () => {
+    for (const [path, method] of adminRoutes) {
+      expect(
+        JSON.stringify(doc.paths[path][method].responses['403']),
+        `${method.toUpperCase()} ${path}`,
+      ).toContain('#/components/schemas/ErrorResponse');
+    }
+  });
+
+  it('POST /auth/signup é público e documenta 201 e 409', () => {
+    const operation = doc.paths['/auth/signup'].post;
+    expect(operation.security ?? []).toEqual([]);
+    expect(JSON.stringify(operation.responses['201'])).toContain(
+      '#/components/schemas/LoginResponse',
+    );
+    expect(JSON.stringify(operation.responses['409'])).toContain(
+      '#/components/schemas/ErrorResponse',
+    );
+  });
+
+  it('GET /dining-tables documenta includeInactive e isActive', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = doc.paths['/dining-tables'].get.parameters;
+    const param = params.find((p) => p.name === 'includeInactive');
+    expect(param?.in).toBe('query');
+    expect(param?.required ?? false).toBe(false);
+    expect(
+      doc.components.schemas.DiningTableStatus.properties.isActive,
+    ).toBeDefined();
+  });
+
+  it('Restaurant e TabDetail ganham os campos da fase 2', () => {
+    const schemas = doc.components.schemas;
+    expect(Object.keys(schemas.Restaurant.properties)).toEqual(
+      expect.arrayContaining(['timezone', 'dayCutoffHour']),
+    );
+    expect(Object.keys(schemas.TabDetail.properties)).toEqual(
+      expect.arrayContaining(['reopenedAt', 'reopenedBy', 'reopenReason']),
+    );
   });
 
   it('os DTOs viram componentes nomeados', () => {
@@ -90,11 +184,27 @@ describe('Contrato OpenAPI (fase 1)', () => {
     ).toBeTruthy();
   });
 
+  it('GET /products documenta os filtros como parâmetros de query opcionais', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = doc.paths['/products'].get.parameters;
+    expect(params.map((p) => p.name as string).toSorted()).toEqual([
+      'active',
+      'categoryId',
+      'q',
+    ]);
+    for (const param of params) {
+      expect(param.in, param.name).toBe('query');
+      expect(param.required ?? false, param.name).toBe(false);
+    }
+  });
+
   it('GET /tabs documenta os filtros como parâmetros de query opcionais', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const params: any[] = doc.paths['/tabs'].get.parameters;
     const byName = Object.fromEntries(params.map((p) => [p.name, p]));
-    expect(Object.keys(byName).sort()).toEqual([
+    expect(Object.keys(byName).toSorted()).toEqual([
+      'closedFrom',
+      'closedTo',
       'cursor',
       'diningTableId',
       'limit',
@@ -127,6 +237,62 @@ describe('Contrato OpenAPI (fase 1)', () => {
       type: 'string',
       format: 'uuid',
     });
+    for (const name of ['closedFrom', 'closedTo']) {
+      expect(byName[name].schema, name).toMatchObject({
+        type: 'string',
+        format: 'date-time',
+      });
+    }
+  });
+
+  it('POST /tabs/{id}/reopen documenta 200 e os erros', () => {
+    const responses = doc.paths['/tabs/{id}/reopen'].post.responses;
+    expect(JSON.stringify(responses['200'])).toContain(
+      '#/components/schemas/TabDetail',
+    );
+    for (const status of ['400', '401', '403', '404', '409']) {
+      expect(JSON.stringify(responses[status]), status).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+    }
+    expect(responses['409'].description).toContain('TAB_NOT_CLOSED');
+  });
+
+  it('GET /reports/sales documenta from/to obrigatórios, 200 e os erros', () => {
+    const operation = doc.paths['/reports/sales'].get;
+    expect(operation.security).toEqual([{ bearer: [] }]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const params: any[] = operation.parameters;
+    expect(params.map((p) => p.name as string).toSorted()).toEqual([
+      'from',
+      'to',
+    ]);
+    for (const param of params) {
+      expect(param.in, param.name).toBe('query');
+      expect(param.required, param.name).toBe(true);
+      expect(param.schema, param.name).toMatchObject({
+        type: 'string',
+        format: 'date',
+      });
+    }
+    expect(JSON.stringify(operation.responses['200'])).toContain(
+      '#/components/schemas/SalesReport',
+    );
+    for (const status of ['400', '401', '403']) {
+      expect(JSON.stringify(operation.responses[status]), status).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+    }
+    expect(operation.responses['400'].description).toContain('INVALID_RANGE');
+    expect(Object.keys(doc.components.schemas)).toEqual(
+      expect.arrayContaining([
+        'SalesReport',
+        'SalesReportTotals',
+        'SalesReportDay',
+        'SalesReportProduct',
+        'SalesReportEmployee',
+      ]),
+    );
   });
 
   it('GET /catalog documenta o 304 e o cabeçalho ETag', () => {
@@ -139,5 +305,84 @@ describe('Contrato OpenAPI (fase 1)', () => {
           p.name === 'If-None-Match' && p.in === 'header',
       ),
     ).toBe(true);
+  });
+
+  it('todo 401 das rotas com bearer documenta ErrorResponse', () => {
+    const methods = ['get', 'post', 'put', 'patch', 'delete'];
+    // Rotas com bearer fora das listas acima (contrato de usuários e sessão).
+    const otherBearerRoutes: [string, string][] = [
+      ['/users', 'get'],
+      ['/users', 'post'],
+      ['/auth/me', 'get'],
+    ];
+    // Conjunto esperado: se uma operação sumir do documento, o teste falha.
+    const expected = new Set(
+      [...routes, ...adminRoutes, ...sharedRoutes, ...otherBearerRoutes].map(
+        ([path, method]) => `${method.toUpperCase()} ${path}`,
+      ),
+    );
+    const found = new Set<string>();
+    for (const [path, item] of Object.entries<Record<string, any>>(doc.paths)) {
+      for (const method of methods) {
+        const operation = item[method];
+        if (!operation?.security?.some((entry: object) => 'bearer' in entry)) {
+          continue;
+        }
+        const response = operation.responses['401'];
+        expect(response, `${method.toUpperCase()} ${path}`).toBeDefined();
+        // /events declara o conteúdo JSON explícito (por causa do @ApiProduces).
+        const schema = response.content?.['application/json']?.schema;
+        expect(schema, `${method.toUpperCase()} ${path}`).toEqual({
+          $ref: '#/components/schemas/ErrorResponse',
+        });
+        found.add(`${method.toUpperCase()} ${path}`);
+      }
+    }
+    expect([...found].sort()).toEqual([...expected].sort());
+  });
+
+  it('GET /events documenta o stream SSE com TabEvent e o 401', () => {
+    const operation = doc.paths['/events'].get;
+    expect(operation.security).toEqual([{ bearer: [] }]);
+    expect(
+      operation.responses['200'].content['text/event-stream'].schema,
+    ).toEqual({ $ref: '#/components/schemas/TabEvent' });
+    expect(
+      operation.responses['401'].content['application/json'].schema,
+    ).toEqual({ $ref: '#/components/schemas/ErrorResponse' });
+    expect(doc.components.schemas.TabEvent.properties.type.enum).toEqual([
+      'tab.opened',
+      'tab.updated',
+      'tab.items_added',
+      'tab.item_canceled',
+      'tab.closed',
+      'tab.canceled',
+      'tab.reopened',
+    ]);
+    expect(doc.components.schemas.TabEvent.required).toEqual([
+      'type',
+      'tabId',
+      'at',
+    ]);
+  });
+
+  it('429 das rotas com limite e LAST_ADMIN documentados com ErrorResponse', () => {
+    for (const [path, method] of [
+      ['/auth/login', 'post'],
+      ['/auth/signup', 'post'],
+      ['/auth/me/password', 'patch'],
+    ] as const) {
+      const response = doc.paths[path][method].responses['429'];
+      expect(JSON.stringify(response), path).toContain(
+        '#/components/schemas/ErrorResponse',
+      );
+      expect(response.description, path).toContain('TOO_MANY_REQUESTS');
+    }
+    expect(doc.components.schemas.ErrorResponse.properties.code.enum).toEqual(
+      expect.arrayContaining(['LAST_ADMIN', 'TOO_MANY_REQUESTS']),
+    );
+    expect(
+      doc.paths['/users/{id}'].patch.responses['409'].description,
+    ).toContain('LAST_ADMIN');
   });
 });

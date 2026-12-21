@@ -42,4 +42,21 @@ describe('validateEnv', () => {
       validateEnv({ ...base, ACCESS_TOKEN_EXPIRES_IN: '12 horas' }),
     ).toThrow(/ACCESS_TOKEN_EXPIRES_IN/);
   });
+
+  it('WEB_ORIGINS: usa o padrão quando não definido e lista as origens', () => {
+    expect(validateEnv(base).WEB_ORIGINS).toEqual(['http://localhost:3000']);
+    expect(
+      validateEnv({ ...base, WEB_ORIGINS: ' http://a.com , http://b.com,' })
+        .WEB_ORIGINS,
+    ).toEqual(['http://a.com', 'http://b.com']);
+  });
+
+  it.each(['', '   ', ',', ' , ,'])(
+    'recusa WEB_ORIGINS vazio (%j) em vez de virar lista vazia',
+    (value) => {
+      expect(() => validateEnv({ ...base, WEB_ORIGINS: value })).toThrow(
+        /WEB_ORIGINS/,
+      );
+    },
+  );
 });

@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, loginAs } from './support/app.js';
 import {
   createTab,
@@ -451,6 +452,58 @@ describe('Relatório de vendas (e2e)', () => {
     const res = await get(fx.a.admin.email, query);
     expect(res.status).toBe(400);
     expect(res.body.code).toBeUndefined();
+  });
+
+  it('não depende do TimeZone da sessão do Postgres (viradas exatas do dia)', async () => {
+    // `closed_at` é TIMESTAMP sem fuso (guarda UTC): comparar com timestamptz faria o
+    // Postgres converter pelo fuso da sessão e jogar comandas no dia errado.
+    const edges: [closedAt: string, totalCents: number][] = [
+      ['2026-12-09T07:59:59.999Z', 1], // 04:59 de 12-09 = dia 12-08: fora
+      ['2026-12-10T07:59:59.999Z', 10], // 12-09
+      ['2026-12-10T08:00:00.000Z', 100], // 12-10
+      ['2026-12-11T07:59:59.999Z', 1_000], // 12-10
+      ['2026-12-11T08:00:00.000Z', 10_000], // 12-11
+      ['2026-12-12T07:59:59.999Z', 100_000], // 12-11
+      ['2026-12-12T08:00:00.000Z', 1_000_000], // 12-12: fora
+    ];
+    for (const [closedAt, total] of edges) {
+      await closedTab(closedAt, fx.a.admin.id, [total, 0]);
+    }
+    const query = { from: '2026-12-09', to: '2026-12-11' };
+    const expected = {
+      totals: { tabCount: 5, totalCents: 111_110 },
+      byDay: [
+        { date: '2026-12-09', tabCount: 1, totalCents: 10 },
+        { date: '2026-12-10', tabCount: 2, totalCents: 1_100 },
+        { date: '2026-12-11', tabCount: 2, totalCents: 110_000 },
+      ],
+    };
+
+    const utc = await get(fx.a.admin.email, query);
+    expect(utc.status).toBe(200);
+    expect(utc.body).toMatchObject(expected);
+
+    for (const sessionTimeZone of ['America/Sao_Paulo', 'Asia/Tokyo']) {
+      const tzApp = await createTestApp({ sessionTimeZone });
+      try {
+        const [{ TimeZone }] = await tzApp.get(PrismaService).$queryRaw<
+          { TimeZone: string }[]
+        >`SHOW TimeZone`;
+        expect(TimeZone).toBe(sessionTimeZone);
+
+        const res = await request(tzApp.getHttpServer())
+          .get('/reports/sales')
+          .query(query)
+          .set(
+            'Authorization',
+            `Bearer ${await loginAs(tzApp, fx.a.admin.email)}`,
+          );
+        expect(res.status, sessionTimeZone).toBe(200);
+        expect(res.body, sessionTimeZone).toEqual(utc.body);
+      } finally {
+        await tzApp.close();
+      }
+    }
   });
 
   it('403 para EMPLOYEE', async () => {

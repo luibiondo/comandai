@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DomainError } from '../common/domain-error.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -42,6 +42,15 @@ function toInt(value: bigint): number {
   return n;
 }
 
+/**
+ * Instante UTC como texto sem fuso ("2026-12-10 08:00:00.000"), para comparar com
+ * `closed_at` (TIMESTAMP sem fuso, gravado em UTC) como `::timestamp`. Um
+ * `timestamptz` faria o Postgres converter pelo `TimeZone` da sessão.
+ */
+function utcTimestamp(instant: Date): string {
+  return instant.toISOString().slice(0, 23).replace('T', ' ');
+}
+
 const invalidRange = (message: string) =>
   new DomainError(HttpStatus.BAD_REQUEST, 'INVALID_RANGE', message);
 
@@ -65,11 +74,12 @@ export class ReportsService {
       );
     }
 
-    const restaurant = await this.prisma.restaurant.findUnique({
+    // Não falha na prática: o JwtAuthGuard recarrega o usuário a cada requisição,
+    // `users.restaurant_id` é FK e restaurante não é apagado. Se falhar, é 500.
+    const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
       where: { id: user.restaurantId },
       select: { timezone: true, dayCutoffHour: true },
     });
-    if (!restaurant) throw new NotFoundException('Restaurante não encontrado');
     const { timezone, dayCutoffHour } = restaurant;
 
     const dates = Array.from({ length: span + 1 }, (_, i) =>
@@ -92,8 +102,11 @@ export class ReportsService {
       FROM tabs t
       WHERE t.restaurant_id = ${user.restaurantId}::uuid
         AND t.status = 'CLOSED'
-        AND t.closed_at >= ${start}
-        AND t.closed_at < ${end}`;
+        AND t.closed_at >= ${utcTimestamp(start)}::timestamp
+        AND t.closed_at < ${utcTimestamp(end)}::timestamp`;
+    // Limites do `width_bucket`: o início de cada dia e o fim do período. Dentro do
+    // filtro acima, toda comanda cai num balde de 1 a `dates.length`.
+    const thresholds = [...dayStarts, end].map(utcTimestamp);
 
     // REPEATABLE READ: as três consultas enxergam o mesmo retrato do banco, então
     // uma comanda fechada no meio do relatório não aparece só em parte dele.
@@ -101,7 +114,7 @@ export class ReportsService {
       [
         this.prisma.$queryRaw<DayRow[]>`
           WITH closed AS (${closedTabs})
-          SELECT width_bucket(c.closed_at, ${dayStarts.map((d) => d.toISOString())}::timestamptz[]) AS bucket,
+          SELECT width_bucket(c.closed_at, ${thresholds}::timestamp[]) AS bucket,
                  count(*)::bigint AS "tabCount",
                  coalesce(sum(c.subtotal_cents), 0)::bigint AS "subtotalCents",
                  coalesce(sum(c.service_fee_cents), 0)::bigint AS "serviceFeeCents",
@@ -152,7 +165,17 @@ export class ReportsService {
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
 
-    const byBucket = new Map(dayRows.map((row) => [Number(row.bucket), row]));
+    const byBucket = new Map<number, DayRow>();
+    for (const row of dayRows) {
+      const bucket = Number(row.bucket);
+      // Balde fora dos dias seria comanda sumindo do relatório: melhor falhar (500).
+      if (!Number.isInteger(bucket) || bucket < 1 || bucket > dates.length) {
+        throw new Error(
+          `Relatório de vendas: comanda fora dos dias do período (balde ${bucket})`,
+        );
+      }
+      byBucket.set(bucket, row);
+    }
     const byDay = dates.map((date, i) => {
       const row = byBucket.get(i + 1);
       return {

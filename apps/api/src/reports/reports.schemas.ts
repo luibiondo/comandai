@@ -64,7 +64,8 @@ export const salesReportEmployeeSchema = z
       'Valor dos itens ativos lançados por este usuário, em centavos (sem taxa).',
     ),
     tabsClosed: z.int().min(0).meta({
-      description: 'Comandas do período fechadas por este usuário.',
+      description:
+        'Comandas do período fechadas por este usuário, todas elas, inclusive as com itens lançados por outros.',
     }),
   })
   .meta({ id: 'SalesReportEmployee' });

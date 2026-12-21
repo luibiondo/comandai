@@ -1,18 +1,46 @@
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { setupSwagger } from '../../src/swagger.js';
+import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { testPrisma } from './db.js';
+import { TEST_DATABASE_URL } from './test-database-url.js';
 
 export { PASSWORD } from './db.js';
 
+/** URL do banco de teste com o `TimeZone` da sessão do Postgres trocado. */
+export function databaseUrlWithSessionTimeZone(timeZone: string): string {
+  const url = new URL(TEST_DATABASE_URL);
+  url.searchParams.set('options', `-c TimeZone=${timeZone}`);
+  return url.toString();
+}
+
+export interface TestAppOptions {
+  /**
+   * `TimeZone` da sessão do Postgres usada pela API (o padrão do servidor é UTC).
+   * Serve para provar que nenhuma consulta depende do fuso da sessão.
+   */
+  sessionTimeZone?: string;
+}
+
 /** App real (com Swagger), ligado ao banco de teste via DATABASE_URL do vitest. */
-export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+export async function createTestApp(
+  options: TestAppOptions = {},
+): Promise<INestApplication> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (options.sessionTimeZone) {
+    const url = databaseUrlWithSessionTimeZone(options.sessionTimeZone);
+    builder.overrideProvider(PrismaService).useFactory({
+      factory: () =>
+        new PrismaService({
+          getOrThrow: () => url,
+        } as unknown as ConfigService),
+    });
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   setupSwagger(app);

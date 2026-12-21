@@ -9,6 +9,7 @@ import {
   type Fixture,
 } from './support/db.js';
 import { uuidv7 } from './support/ids.js';
+import { holdTransaction } from './support/locks.js';
 
 describe('Produtos (e2e)', () => {
   let app: INestApplication;
@@ -279,6 +280,46 @@ describe('Produtos (e2e)', () => {
       );
       expect((await patch(fx.a.products.coke, {})).status).toBe(400);
       expect((await patch('nao-uuid', { priceCents: 1 })).status).toBe(400);
+    });
+  });
+
+  describe('categoria apagada no meio da gravação', () => {
+    // A transação apaga a categoria e fica aberta: a API ainda enxerga a
+    // categoria na checagem (MVCC), mas a FK do INSERT/UPDATE espera o commit.
+    const holdCategoryDelete = () =>
+      holdTransaction((tx) =>
+        tx.category.delete({ where: { id: fx.a.categories.food } }),
+      );
+
+    it('POST → 404 CATEGORY_NOT_FOUND (não 500)', async () => {
+      const hold = await holdCategoryDelete();
+      const creating = call('post', '/products', admin(), {
+        name: 'Corrida',
+        priceCents: 100,
+        categoryId: fx.a.categories.food,
+      }).then((r) => r);
+      await hold.waitUntilBlocking(1);
+      await hold.commit();
+      const res = await creating;
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('CATEGORY_NOT_FOUND');
+    });
+
+    it('PATCH → 404 CATEGORY_NOT_FOUND (não 500)', async () => {
+      const hold = await holdCategoryDelete();
+      const updating = call(
+        'patch',
+        `/products/${fx.a.products.coke}`,
+        admin(),
+        {
+          categoryId: fx.a.categories.food,
+        },
+      ).then((r) => r);
+      await hold.waitUntilBlocking(1);
+      await hold.commit();
+      const res = await updating;
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('CATEGORY_NOT_FOUND');
     });
   });
 });

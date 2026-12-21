@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { DomainError } from '../common/domain-error.js';
 import { escapeLike } from '../common/like.js';
+import { foreignKeyViolationConstraint } from '../common/prisma-errors.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -34,6 +35,17 @@ const categoryNotFound = () =>
     'Categoria não encontrada',
   );
 
+/**
+ * A categoria pode ser apagada entre a checagem e a gravação: a FK falha (P2003)
+ * e a resposta é a mesma da checagem, 404 `CATEGORY_NOT_FOUND`.
+ */
+function mapCategoryGone(error: unknown): never {
+  if (foreignKeyViolationConstraint(error) === 'products_category_id_fkey') {
+    throw categoryNotFound();
+  }
+  throw error;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -61,16 +73,18 @@ export class ProductsService {
   async create(restaurantId: string, input: CreateProductRequest) {
     if (input.categoryId)
       await this.assertCategory(restaurantId, input.categoryId);
-    return this.prisma.product.create({
-      data: {
-        restaurantId,
-        name: input.name,
-        description: input.description,
-        priceCents: input.priceCents,
-        categoryId: input.categoryId,
-      },
-      select: productSelect,
-    });
+    return this.prisma.product
+      .create({
+        data: {
+          restaurantId,
+          name: input.name,
+          description: input.description,
+          priceCents: input.priceCents,
+          categoryId: input.categoryId,
+        },
+        select: productSelect,
+      })
+      .catch(mapCategoryGone);
   }
 
   async update(restaurantId: string, id: string, input: UpdateProductRequest) {
@@ -81,17 +95,19 @@ export class ProductsService {
     if (!current) throw productNotFound();
     if (input.categoryId)
       await this.assertCategory(restaurantId, input.categoryId);
-    return this.prisma.product.update({
-      where: { id },
-      data: {
-        name: input.name,
-        description: input.description,
-        priceCents: input.priceCents,
-        categoryId: input.categoryId,
-        isActive: input.isActive,
-      },
-      select: productSelect,
-    });
+    return this.prisma.product
+      .update({
+        where: { id },
+        data: {
+          name: input.name,
+          description: input.description,
+          priceCents: input.priceCents,
+          categoryId: input.categoryId,
+          isActive: input.isActive,
+        },
+        select: productSelect,
+      })
+      .catch(mapCategoryGone);
   }
 
   private async assertCategory(restaurantId: string, categoryId: string) {

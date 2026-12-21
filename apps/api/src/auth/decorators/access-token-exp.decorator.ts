@@ -1,4 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../authenticated-request.js';
 
 /**
  * Expiração do access token da requisição (segundos desde a época), lida do JWT
@@ -6,6 +7,5 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
  */
 export const AccessTokenExp = createParamDecorator(
   (_data: unknown, context: ExecutionContext): number | undefined =>
-    context.switchToHttp().getRequest<{ accessTokenExp?: number }>()
-      .accessTokenExp,
+    context.switchToHttp().getRequest<AuthenticatedRequest>().accessTokenExp,
 );

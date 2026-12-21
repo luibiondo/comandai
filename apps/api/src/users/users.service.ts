@@ -141,9 +141,10 @@ export class UsersService {
  * Trava (`FOR NO KEY UPDATE`, em ordem de id) as linhas dos ADMINs ativos do
  * restaurante e devolve os ids. Não usa `FOR UPDATE` porque ele conflita com o
  * `FOR KEY SHARE` que os INSERTs com FK para `users` (comanda, item, refresh
- * token) tomam; o `NO KEY UPDATE` ainda serializa os rebaixamentos. Dois ADMINs rebaixando ou desativando um ao
- * outro ao mesmo tempo ficam em fila: o segundo espera o primeiro e, ao
- * acordar, o Postgres reavalia o filtro e já não enxerga quem foi rebaixado.
+ * token) tomam; o `NO KEY UPDATE` ainda serializa os rebaixamentos. Dois
+ * ADMINs rebaixando ou desativando um ao outro ao mesmo tempo ficam em fila: o
+ * segundo espera o primeiro e, ao acordar, o Postgres reavalia o filtro e já
+ * não enxerga quem foi rebaixado.
  */
 async function lockActiveAdmins(
   tx: Prisma.TransactionClient,

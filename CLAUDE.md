@@ -40,7 +40,7 @@ Ideia central: no mesmo ambiente, **anotar pedidos e controlar as comandas**.
 Propostas ainda não confirmadas (tratar como sugestão, validar antes de adotar):
 - Web: MUI + TanStack Query.
 - Mobile: Riverpod + `dio` com client gerado do OpenAPI.
-- Tempo real: WebSocket (gateway do Nest) para o caixa ver pedidos entrando ao vivo.
+- Tempo real: decidido em D17 (SSE em `GET /events`, não WebSocket); implementado na fase 2.
 - Gerar clients TS e Dart a partir do OpenAPI (`/docs/json`).
 
 ## 4. Princípios de arquitetura (propostos)
@@ -92,7 +92,7 @@ Feito:
   - Escolhido `@nestjs/jwt` + guards próprios em vez dos pacotes novos `@nestjs/authentication`/`@nestjs/authorization` (0.1.x, recém-lançados). Reavaliar quando estabilizarem.
   - Endpoints: `POST /auth/login` (público, limite de 5 tentativas/min por IP + e-mail), `POST /auth/refresh` e `POST /auth/logout` (públicos, recebem o refresh token), `GET /auth/me`, `GET /users` e `POST /users` (só `ADMIN`, sempre no restaurante de quem chama).
   - `JwtAuthGuard` global (rotas protegidas por padrão) recarrega o usuário do banco a cada requisição: desativar (`isActive=false`) ou mudar o papel vale na hora. `RolesGuard` global lê o `@Roles()`.
-  - Access token: JWT HS256, payload só com `sub` (id do usuário), validade `ACCESS_TOKEN_EXPIRES_IN` (padrão 15m).
+  - Access token: JWT HS256, payload com `sub` (id do usuário) e `ver` (versão de sessão do usuário, ver `revokeAllSessions`), validade `ACCESS_TOKEN_EXPIRES_IN` (padrão 15m).
   - Refresh token: opaco (256 bits), guardado só como hash SHA-256 na tabela `refresh_tokens`, validade `REFRESH_TOKEN_EXPIRES_IN` (padrão 30d, renovada a cada troca). Cada login abre uma família (`familyId`) e cada troca gera um token novo (rotação).
   - Reapresentar um refresh token já trocado: até 30s depois do primeiro uso é tratado como retry de rede ou requisição paralela e devolve par novo (Wi-Fi ruim, princípio 3). Depois disso é tratado como vazamento e a família inteira é revogada. `logout` revoga a família.
   - Senha: scrypt do `node:crypto` (`src/auth/password.ts`), parâmetros gravados no hash. Login devolve a mesma mensagem para e-mail inexistente, senha errada ou usuário inativo.

@@ -83,7 +83,7 @@ const schemaNames = [
   'TabEvent',
 ];
 
-describe('Contrato OpenAPI (fase 1)', () => {
+describe('Contrato OpenAPI (fases 1 e 2)', () => {
   let app: INestApplication;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let doc: any;

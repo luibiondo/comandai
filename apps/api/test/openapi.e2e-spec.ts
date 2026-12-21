@@ -307,6 +307,28 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
     ).toBe(true);
   });
 
+  it('todo 401 das rotas com bearer documenta ErrorResponse', () => {
+    const methods = ['get', 'post', 'put', 'patch', 'delete'];
+    let checked = 0;
+    for (const [path, item] of Object.entries<Record<string, any>>(doc.paths)) {
+      for (const method of methods) {
+        const operation = item[method];
+        if (!operation?.security?.some((entry: object) => 'bearer' in entry)) {
+          continue;
+        }
+        const response = operation.responses['401'];
+        expect(response, `${method.toUpperCase()} ${path}`).toBeDefined();
+        // /events declara o conteúdo JSON explícito (por causa do @ApiProduces).
+        const schema = response.content?.['application/json']?.schema;
+        expect(schema, `${method.toUpperCase()} ${path}`).toEqual({
+          $ref: '#/components/schemas/ErrorResponse',
+        });
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(25);
+  });
+
   it('GET /events documenta o stream SSE com TabEvent e o 401', () => {
     const operation = doc.paths['/events'].get;
     expect(operation.security).toEqual([{ bearer: [] }]);

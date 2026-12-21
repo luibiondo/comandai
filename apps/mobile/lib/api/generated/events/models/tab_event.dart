@@ -12,7 +12,7 @@ part 'tab_event.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const TabEvent({
   /// O que aconteceu com a comanda; o mesmo valor vai na linha `event:` do SSE.
@@ -34,7 +34,16 @@ class const TabEvent({
     toJson: TabEvent._write_at,
   )
   required final DateTime at,
+
+  @JsonKey(
+    readValue: TabEvent._extras,
+    fromJson: TabEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$TabEvent {
+  static const _knownKeys = <String>{"type", "tabId", "at"};
+
   factory TabEvent.fromJson(Map<String, Object?> json) =>
       _$TabEventFromJson(json);
 
@@ -43,5 +52,15 @@ class const TabEvent({
   static DateTime _read_at(Object? value) =>
       DateTime.parse(value as String).toUtc();
   static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
-  Map<String, Object?> toJson() => _$TabEventToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$TabEventToJson(this),
+  };
 }

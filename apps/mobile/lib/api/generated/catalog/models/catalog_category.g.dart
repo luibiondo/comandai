@@ -9,7 +9,6 @@ part of 'catalog_category.dart';
 CatalogCategory _$CatalogCategoryFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'name', 'sortOrder'],
     requiredKeys: const ['id', 'name', 'sortOrder'],
     disallowNullValues: const ['id', 'name', 'sortOrder'],
   );
@@ -17,6 +16,12 @@ CatalogCategory _$CatalogCategoryFromJson(Map<String, dynamic> json) {
     id: json['id'] as String,
     name: json['name'] as String,
     sortOrder: CatalogCategory._read_sortOrder(json['sortOrder']),
+    additionalProperties:
+        CatalogCategory._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CatalogCategory._readExtras(
+            CatalogCategory._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

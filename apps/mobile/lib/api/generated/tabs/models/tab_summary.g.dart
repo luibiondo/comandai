@@ -9,18 +9,6 @@ part of 'tab_summary.dart';
 TabSummary _$TabSummaryFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'number',
-      'status',
-      'diningTable',
-      'customerName',
-      'openedAt',
-      'openedBy',
-      'closedAt',
-      'activeItemCount',
-      'totals',
-    ],
     requiredKeys: const [
       'id',
       'number',
@@ -57,6 +45,12 @@ TabSummary _$TabSummaryFromJson(Map<String, dynamic> json) {
     closedAt: TabSummary._read_closedAt(json['closedAt']),
     activeItemCount: TabSummary._read_activeItemCount(json['activeItemCount']),
     totals: TabTotals.fromJson(json['totals'] as Map<String, dynamic>),
+    additionalProperties:
+        TabSummary._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabSummary._readExtras(
+            TabSummary._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

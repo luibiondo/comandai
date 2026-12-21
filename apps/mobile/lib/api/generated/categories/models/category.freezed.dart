@@ -27,20 +27,20 @@ $CategoryCopyWith<Category> get copyWith => _$CategoryCopyWithImpl<Category>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Category;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.productCount, _this.productCount) || other.productCount == _this.productCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.productCount, _this.productCount) || other.productCount == _this.productCount)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Category;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.sortOrder,_this.productCount);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.sortOrder,_this.productCount,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as Category;
-  return 'Category(id: ${_this.id}, name: ${_this.name}, sortOrder: ${_this.sortOrder}, productCount: ${_this.productCount})';
+  return 'Category(id: ${_this.id}, name: ${_this.name}, sortOrder: ${_this.sortOrder}, productCount: ${_this.productCount}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CategoryCopyWith<$Res>  {
   factory $CategoryCopyWith(Category value, $Res Function(Category) _then) = _$CategoryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: Category._read_sortOrder, toJson: Category._write_sortOrder) int sortOrder,@JsonKey(required: true, disallowNullValue: true, fromJson: Category._read_productCount, toJson: Category._write_productCount) int productCount
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: Category._read_sortOrder, toJson: Category._write_sortOrder) int sortOrder,@JsonKey(required: true, disallowNullValue: true, fromJson: Category._read_productCount, toJson: Category._write_productCount) int productCount,@JsonKey(readValue: Category._extras, fromJson: Category._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,13 +68,14 @@ class _$CategoryCopyWithImpl<$Res>
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? sortOrder = null,Object? productCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? sortOrder = null,Object? productCount = null,Object? additionalProperties = null,}) {
   return _then(Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,productCount: null == productCount ? _self.productCount : productCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

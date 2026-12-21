@@ -12,7 +12,7 @@ part 'login_response.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const LoginResponse({
   @JsonKey(required: true, disallowNullValue: true)
@@ -39,7 +39,22 @@ class const LoginResponse({
 
   @JsonKey(required: true, disallowNullValue: true)
   required final AuthUser user,
+
+  @JsonKey(
+    readValue: LoginResponse._extras,
+    fromJson: LoginResponse._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$LoginResponse {
+  static const _knownKeys = <String>{
+    "accessToken",
+    "refreshToken",
+    "tokenType",
+    "expiresIn",
+    "user",
+  };
+
   factory LoginResponse.fromJson(Map<String, Object?> json) =>
       _$LoginResponseFromJson(json);
 
@@ -49,7 +64,17 @@ class const LoginResponse({
       value.toJson();
   static int _read_expiresIn(Object? value) => _readJsonInteger(value);
   static Object? _write_expiresIn(int value) => value;
-  Map<String, Object?> toJson() => _$LoginResponseToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$LoginResponseToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

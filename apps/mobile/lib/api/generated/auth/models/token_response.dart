@@ -11,7 +11,7 @@ part 'token_response.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const TokenResponse({
   @JsonKey(required: true, disallowNullValue: true)
@@ -35,7 +35,21 @@ class const TokenResponse({
     toJson: TokenResponse._write_expiresIn,
   )
   required final int expiresIn,
+
+  @JsonKey(
+    readValue: TokenResponse._extras,
+    fromJson: TokenResponse._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$TokenResponse {
+  static const _knownKeys = <String>{
+    "accessToken",
+    "refreshToken",
+    "tokenType",
+    "expiresIn",
+  };
+
   factory TokenResponse.fromJson(Map<String, Object?> json) =>
       _$TokenResponseFromJson(json);
 
@@ -45,7 +59,17 @@ class const TokenResponse({
       value.toJson();
   static int _read_expiresIn(Object? value) => _readJsonInteger(value);
   static Object? _write_expiresIn(int value) => value;
-  Map<String, Object?> toJson() => _$TokenResponseToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$TokenResponseToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

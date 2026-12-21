@@ -9,7 +9,6 @@ part of 'auth_user.dart';
 AuthUser _$AuthUserFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'restaurantId', 'name', 'email', 'role'],
     requiredKeys: const ['id', 'restaurantId', 'name', 'email', 'role'],
     disallowNullValues: const ['id', 'restaurantId', 'name', 'email', 'role'],
   );
@@ -19,6 +18,9 @@ AuthUser _$AuthUserFromJson(Map<String, dynamic> json) {
     name: json['name'] as String,
     email: json['email'] as String,
     role: AuthUser._read_role(json['role']),
+    additionalProperties: AuthUser._extras(json, 'additionalProperties') == null
+        ? const {}
+        : AuthUser._readExtras(AuthUser._extras(json, 'additionalProperties')),
   );
 }
 

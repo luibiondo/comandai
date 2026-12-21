@@ -98,6 +98,22 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
     await app.close();
   });
 
+  it('componentes aceitam campos novos (sem additionalProperties: false)', () => {
+    const closed: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (Array.isArray(node)) {
+        node.forEach((v, i) => walk(v, `${path}[${i}]`));
+      } else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+          if (k === 'additionalProperties' && v === false) closed.push(path);
+          walk(v, `${path}.${k}`);
+        }
+      }
+    };
+    walk(doc.components.schemas, 'components.schemas');
+    expect(closed).toEqual([]);
+  });
+
   it('toda rota da fase 1 está no contrato com bearer', () => {
     for (const [path, method] of routes) {
       const operation = doc.paths[path]?.[method];

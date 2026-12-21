@@ -14,7 +14,7 @@ part 'tab_summary.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const TabSummary({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -68,7 +68,27 @@ class const TabSummary({
 
   @JsonKey(required: true, disallowNullValue: true)
   required final TabTotals totals,
+
+  @JsonKey(
+    readValue: TabSummary._extras,
+    fromJson: TabSummary._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$TabSummary {
+  static const _knownKeys = <String>{
+    "id",
+    "number",
+    "status",
+    "diningTable",
+    "customerName",
+    "openedAt",
+    "openedBy",
+    "closedAt",
+    "activeItemCount",
+    "totals",
+  };
+
   factory TabSummary.fromJson(Map<String, Object?> json) =>
       _$TabSummaryFromJson(json);
 
@@ -87,7 +107,17 @@ class const TabSummary({
       value?.toUtc().toIso8601String();
   static int _read_activeItemCount(Object? value) => _readJsonInteger(value);
   static Object? _write_activeItemCount(int value) => value;
-  Map<String, Object?> toJson() => _$TabSummaryToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$TabSummaryToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

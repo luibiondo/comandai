@@ -9,16 +9,6 @@ part of 'sales_report.dart';
 SalesReport _$SalesReportFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'from',
-      'to',
-      'timezone',
-      'dayCutoffHour',
-      'totals',
-      'byDay',
-      'byProduct',
-      'byEmployee',
-    ],
     requiredKeys: const [
       'from',
       'to',
@@ -55,6 +45,12 @@ SalesReport _$SalesReportFromJson(Map<String, dynamic> json) {
     byEmployee: (json['byEmployee'] as List<dynamic>)
         .map((e) => SalesReportEmployee.fromJson(e as Map<String, dynamic>))
         .toList(),
+    additionalProperties:
+        SalesReport._extras(json, 'additionalProperties') == null
+        ? const {}
+        : SalesReport._readExtras(
+            SalesReport._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

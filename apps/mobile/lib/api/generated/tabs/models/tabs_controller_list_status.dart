@@ -2,20 +2,54 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'tabs_controller_list_status.g.dart';
+part 'tabs_controller_list_status.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum TabsControllerListStatus {
+enum TabsControllerListStatusValue {
   open("OPEN"),
   closed("CLOSED"),
   canceled("CANCELED");
 
-  const TabsControllerListStatus(this.value);
-
-  factory TabsControllerListStatus.fromJson(Object? json) =>
-      $enumDecode(_$TabsControllerListStatusEnumMap, json);
-
+  const TabsControllerListStatusValue(this.value);
   final String value;
+}
 
-  String toJson() => _$TabsControllerListStatusEnumMap[this]!;
+sealed class TabsControllerListStatus {
+  const TabsControllerListStatus();
+  static const open = TabsControllerListStatusKnown(
+    TabsControllerListStatusValue.open,
+  );
+  static const closed = TabsControllerListStatusKnown(
+    TabsControllerListStatusValue.closed,
+  );
+  static const canceled = TabsControllerListStatusKnown(
+    TabsControllerListStatusValue.canceled,
+  );
+  factory TabsControllerListStatus.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "TabsControllerListStatus");
+    }
+    for (final value in TabsControllerListStatusValue.values) {
+      if (value.value == json) return TabsControllerListStatusKnown(value);
+    }
+    return TabsControllerListStatusUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabsControllerListStatusKnown extends TabsControllerListStatus
+    with _$TabsControllerListStatusKnown {
+  const TabsControllerListStatusKnown(this.value);
+  final TabsControllerListStatusValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabsControllerListStatusUnknown extends TabsControllerListStatus
+    with _$TabsControllerListStatusUnknown {
+  const TabsControllerListStatusUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

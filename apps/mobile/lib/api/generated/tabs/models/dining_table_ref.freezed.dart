@@ -27,20 +27,20 @@ $DiningTableRefCopyWith<DiningTableRef> get copyWith => _$DiningTableRefCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as DiningTableRef;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiningTableRef&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiningTableRef&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DiningTableRef;
-  return Object.hash(runtimeType,_this.id,_this.number);
+  return Object.hash(runtimeType,_this.id,_this.number,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as DiningTableRef;
-  return 'DiningTableRef(id: ${_this.id}, number: ${_this.number})';
+  return 'DiningTableRef(id: ${_this.id}, number: ${_this.number}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $DiningTableRefCopyWith<$Res>  {
   factory $DiningTableRefCopyWith(DiningTableRef value, $Res Function(DiningTableRef) _then) = _$DiningTableRefCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableRef._read_number, toJson: DiningTableRef._write_number) int number
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableRef._read_number, toJson: DiningTableRef._write_number) int number,@JsonKey(readValue: DiningTableRef._extras, fromJson: DiningTableRef._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,11 +68,12 @@ class _$DiningTableRefCopyWithImpl<$Res>
 
 /// Create a copy of DiningTableRef
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? additionalProperties = null,}) {
   return _then(DiningTableRef(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

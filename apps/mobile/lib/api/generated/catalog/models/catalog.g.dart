@@ -9,7 +9,6 @@ part of 'catalog.dart';
 Catalog _$CatalogFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['categories', 'products'],
     requiredKeys: const ['categories', 'products'],
     disallowNullValues: const ['categories', 'products'],
   );
@@ -20,6 +19,9 @@ Catalog _$CatalogFromJson(Map<String, dynamic> json) {
     products: (json['products'] as List<dynamic>)
         .map((e) => CatalogProduct.fromJson(e as Map<String, dynamic>))
         .toList(),
+    additionalProperties: Catalog._extras(json, 'additionalProperties') == null
+        ? const {}
+        : Catalog._readExtras(Catalog._extras(json, 'additionalProperties')),
   );
 }
 

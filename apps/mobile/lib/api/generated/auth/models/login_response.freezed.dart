@@ -27,20 +27,20 @@ $LoginResponseCopyWith<LoginResponse> get copyWith => _$LoginResponseCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as LoginResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponse&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.tokenType, _this.tokenType) || other.tokenType == _this.tokenType)&&(identical(other.expiresIn, _this.expiresIn) || other.expiresIn == _this.expiresIn)&&(identical(other.user, _this.user) || other.user == _this.user));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponse&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.tokenType, _this.tokenType) || other.tokenType == _this.tokenType)&&(identical(other.expiresIn, _this.expiresIn) || other.expiresIn == _this.expiresIn)&&(identical(other.user, _this.user) || other.user == _this.user)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LoginResponse;
-  return Object.hash(runtimeType,_this.accessToken,_this.refreshToken,_this.tokenType,_this.expiresIn,_this.user);
+  return Object.hash(runtimeType,_this.accessToken,_this.refreshToken,_this.tokenType,_this.expiresIn,_this.user,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as LoginResponse;
-  return 'LoginResponse(accessToken: ${_this.accessToken}, refreshToken: ${_this.refreshToken}, tokenType: ${_this.tokenType}, expiresIn: ${_this.expiresIn}, user: ${_this.user})';
+  return 'LoginResponse(accessToken: ${_this.accessToken}, refreshToken: ${_this.refreshToken}, tokenType: ${_this.tokenType}, expiresIn: ${_this.expiresIn}, user: ${_this.user}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $LoginResponseCopyWith<$Res>  {
   factory $LoginResponseCopyWith(LoginResponse value, $Res Function(LoginResponse) _then) = _$LoginResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String accessToken,@JsonKey(required: true, disallowNullValue: true) String refreshToken,@JsonKey(required: true, disallowNullValue: true, fromJson: LoginResponse._read_tokenType, toJson: LoginResponse._write_tokenType) LoginResponseTokenType tokenType,@JsonKey(required: true, disallowNullValue: true, fromJson: LoginResponse._read_expiresIn, toJson: LoginResponse._write_expiresIn) int expiresIn,@JsonKey(required: true, disallowNullValue: true) AuthUser user
+@JsonKey(required: true, disallowNullValue: true) String accessToken,@JsonKey(required: true, disallowNullValue: true) String refreshToken,@JsonKey(required: true, disallowNullValue: true, fromJson: LoginResponse._read_tokenType, toJson: LoginResponse._write_tokenType) LoginResponseTokenType tokenType,@JsonKey(required: true, disallowNullValue: true, fromJson: LoginResponse._read_expiresIn, toJson: LoginResponse._write_expiresIn) int expiresIn,@JsonKey(required: true, disallowNullValue: true) AuthUser user,@JsonKey(readValue: LoginResponse._extras, fromJson: LoginResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,14 +68,15 @@ class _$LoginResponseCopyWithImpl<$Res>
 
 /// Create a copy of LoginResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refreshToken = null,Object? tokenType = null,Object? expiresIn = null,Object? user = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refreshToken = null,Object? tokenType = null,Object? expiresIn = null,Object? user = null,Object? additionalProperties = null,}) {
   return _then(LoginResponse(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String,tokenType: null == tokenType ? _self.tokenType : tokenType // ignore: cast_nullable_to_non_nullable
 as LoginResponseTokenType,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: cast_nullable_to_non_nullable
 as int,user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
-as AuthUser,
+as AuthUser,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 /// Create a copy of LoginResponse

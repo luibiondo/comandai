@@ -9,12 +9,6 @@ part of 'sales_report_employee.dart';
 SalesReportEmployee _$SalesReportEmployeeFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'user',
-      'itemQuantity',
-      'itemsTotalCents',
-      'tabsClosed',
-    ],
     requiredKeys: const [
       'user',
       'itemQuantity',
@@ -35,6 +29,12 @@ SalesReportEmployee _$SalesReportEmployeeFromJson(Map<String, dynamic> json) {
       json['itemsTotalCents'],
     ),
     tabsClosed: SalesReportEmployee._read_tabsClosed(json['tabsClosed']),
+    additionalProperties:
+        SalesReportEmployee._extras(json, 'additionalProperties') == null
+        ? const {}
+        : SalesReportEmployee._readExtras(
+            SalesReportEmployee._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

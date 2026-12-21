@@ -9,11 +9,16 @@ part of 'user_ref.dart';
 UserRef _$UserRefFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'name'],
     requiredKeys: const ['id', 'name'],
     disallowNullValues: const ['id', 'name'],
   );
-  return UserRef(id: json['id'] as String, name: json['name'] as String);
+  return UserRef(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    additionalProperties: UserRef._extras(json, 'additionalProperties') == null
+        ? const {}
+        : UserRef._readExtras(UserRef._extras(json, 'additionalProperties')),
+  );
 }
 
 Map<String, dynamic> _$UserRefToJson(UserRef instance) => <String, dynamic>{

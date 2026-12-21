@@ -9,15 +9,34 @@ part 'user_ref.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const UserRef({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
 
   @JsonKey(required: true, disallowNullValue: true) required final String name,
+
+  @JsonKey(
+    readValue: UserRef._extras,
+    fromJson: UserRef._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$UserRef {
+  static const _knownKeys = <String>{"id", "name"};
+
   factory UserRef.fromJson(Map<String, Object?> json) =>
       _$UserRefFromJson(json);
 
-  Map<String, Object?> toJson() => _$UserRefToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$UserRefToJson(this),
+  };
 }

@@ -9,14 +9,6 @@ part of 'dining_table_status.dart';
 DiningTableStatus _$DiningTableStatusFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'number',
-      'isActive',
-      'openTabCount',
-      'openSince',
-      'openSubtotalCents',
-    ],
     requiredKeys: const [
       'id',
       'number',
@@ -42,6 +34,12 @@ DiningTableStatus _$DiningTableStatusFromJson(Map<String, dynamic> json) {
     openSubtotalCents: DiningTableStatus._read_openSubtotalCents(
       json['openSubtotalCents'],
     ),
+    additionalProperties:
+        DiningTableStatus._extras(json, 'additionalProperties') == null
+        ? const {}
+        : DiningTableStatus._readExtras(
+            DiningTableStatus._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

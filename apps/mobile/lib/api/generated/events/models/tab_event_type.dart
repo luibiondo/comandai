@@ -2,11 +2,9 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'tab_event_type.g.dart';
+part 'tab_event_type.freezed.dart';
 
-/// O que aconteceu com a comanda; o mesmo valor vai na linha `event:` do SSE.
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum TabEventType {
+enum TabEventTypeValue {
   tabOpened("tab.opened"),
   tabUpdated("tab.updated"),
   tabItemsAdded("tab.items_added"),
@@ -15,12 +13,48 @@ enum TabEventType {
   tabCanceled("tab.canceled"),
   tabReopened("tab.reopened");
 
-  const TabEventType(this.value);
-
-  factory TabEventType.fromJson(Object? json) =>
-      $enumDecode(_$TabEventTypeEnumMap, json);
-
+  const TabEventTypeValue(this.value);
   final String value;
+}
 
-  String toJson() => _$TabEventTypeEnumMap[this]!;
+sealed class TabEventType {
+  const TabEventType();
+  static const tabOpened = TabEventTypeKnown(TabEventTypeValue.tabOpened);
+  static const tabUpdated = TabEventTypeKnown(TabEventTypeValue.tabUpdated);
+  static const tabItemsAdded = TabEventTypeKnown(
+    TabEventTypeValue.tabItemsAdded,
+  );
+  static const tabItemCanceled = TabEventTypeKnown(
+    TabEventTypeValue.tabItemCanceled,
+  );
+  static const tabClosed = TabEventTypeKnown(TabEventTypeValue.tabClosed);
+  static const tabCanceled = TabEventTypeKnown(TabEventTypeValue.tabCanceled);
+  static const tabReopened = TabEventTypeKnown(TabEventTypeValue.tabReopened);
+  factory TabEventType.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "TabEventType");
+    }
+    for (final value in TabEventTypeValue.values) {
+      if (value.value == json) return TabEventTypeKnown(value);
+    }
+    return TabEventTypeUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabEventTypeKnown extends TabEventType with _$TabEventTypeKnown {
+  const TabEventTypeKnown(this.value);
+  final TabEventTypeValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabEventTypeUnknown extends TabEventType
+    with _$TabEventTypeUnknown {
+  const TabEventTypeUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

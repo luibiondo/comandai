@@ -9,20 +9,6 @@ part of 'tab_item.dart';
 TabItem _$TabItemFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'productId',
-      'productName',
-      'quantity',
-      'unitPriceCents',
-      'totalCents',
-      'notes',
-      'createdAt',
-      'createdBy',
-      'canceledAt',
-      'canceledBy',
-      'cancelReason',
-    ],
     requiredKeys: const [
       'id',
       'productId',
@@ -62,6 +48,9 @@ TabItem _$TabItemFromJson(Map<String, dynamic> json) {
     canceledAt: TabItem._read_canceledAt(json['canceledAt']),
     canceledBy: UserRef.fromJson(json['canceledBy'] as Map<String, dynamic>),
     cancelReason: json['cancelReason'] as String?,
+    additionalProperties: TabItem._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabItem._readExtras(TabItem._extras(json, 'additionalProperties')),
   );
 }
 

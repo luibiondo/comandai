@@ -27,20 +27,20 @@ $TokenResponseCopyWith<TokenResponse> get copyWith => _$TokenResponseCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TokenResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TokenResponse&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.tokenType, _this.tokenType) || other.tokenType == _this.tokenType)&&(identical(other.expiresIn, _this.expiresIn) || other.expiresIn == _this.expiresIn));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TokenResponse&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refreshToken, _this.refreshToken) || other.refreshToken == _this.refreshToken)&&(identical(other.tokenType, _this.tokenType) || other.tokenType == _this.tokenType)&&(identical(other.expiresIn, _this.expiresIn) || other.expiresIn == _this.expiresIn)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TokenResponse;
-  return Object.hash(runtimeType,_this.accessToken,_this.refreshToken,_this.tokenType,_this.expiresIn);
+  return Object.hash(runtimeType,_this.accessToken,_this.refreshToken,_this.tokenType,_this.expiresIn,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TokenResponse;
-  return 'TokenResponse(accessToken: ${_this.accessToken}, refreshToken: ${_this.refreshToken}, tokenType: ${_this.tokenType}, expiresIn: ${_this.expiresIn})';
+  return 'TokenResponse(accessToken: ${_this.accessToken}, refreshToken: ${_this.refreshToken}, tokenType: ${_this.tokenType}, expiresIn: ${_this.expiresIn}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TokenResponseCopyWith<$Res>  {
   factory $TokenResponseCopyWith(TokenResponse value, $Res Function(TokenResponse) _then) = _$TokenResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String accessToken,@JsonKey(required: true, disallowNullValue: true) String refreshToken,@JsonKey(required: true, disallowNullValue: true, fromJson: TokenResponse._read_tokenType, toJson: TokenResponse._write_tokenType) TokenResponseTokenType tokenType,@JsonKey(required: true, disallowNullValue: true, fromJson: TokenResponse._read_expiresIn, toJson: TokenResponse._write_expiresIn) int expiresIn
+@JsonKey(required: true, disallowNullValue: true) String accessToken,@JsonKey(required: true, disallowNullValue: true) String refreshToken,@JsonKey(required: true, disallowNullValue: true, fromJson: TokenResponse._read_tokenType, toJson: TokenResponse._write_tokenType) TokenResponseTokenType tokenType,@JsonKey(required: true, disallowNullValue: true, fromJson: TokenResponse._read_expiresIn, toJson: TokenResponse._write_expiresIn) int expiresIn,@JsonKey(readValue: TokenResponse._extras, fromJson: TokenResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,13 +68,14 @@ class _$TokenResponseCopyWithImpl<$Res>
 
 /// Create a copy of TokenResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refreshToken = null,Object? tokenType = null,Object? expiresIn = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refreshToken = null,Object? tokenType = null,Object? expiresIn = null,Object? additionalProperties = null,}) {
   return _then(TokenResponse(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as String,refreshToken: null == refreshToken ? _self.refreshToken : refreshToken // ignore: cast_nullable_to_non_nullable
 as String,tokenType: null == tokenType ? _self.tokenType : tokenType // ignore: cast_nullable_to_non_nullable
 as TokenResponseTokenType,expiresIn: null == expiresIn ? _self.expiresIn : expiresIn // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

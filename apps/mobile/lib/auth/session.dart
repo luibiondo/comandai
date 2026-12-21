@@ -69,7 +69,7 @@ class SignedIn extends SessionState {
   bool get isAdmin => me.role == AuthUserRole.admin;
 
   @override
-  String toString() => 'SignedIn(${me.email}, ${me.role.value})';
+  String toString() => 'SignedIn(${me.email}, ${me.role.toJson()})';
 }
 
 class SessionNotifier extends Notifier<SessionState> {

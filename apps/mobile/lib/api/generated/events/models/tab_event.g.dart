@@ -9,7 +9,6 @@ part of 'tab_event.dart';
 TabEvent _$TabEventFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['type', 'tabId', 'at'],
     requiredKeys: const ['type', 'tabId', 'at'],
     disallowNullValues: const ['type', 'tabId', 'at'],
   );
@@ -17,6 +16,9 @@ TabEvent _$TabEventFromJson(Map<String, dynamic> json) {
     type: TabEvent._read_type(json['type']),
     tabId: json['tabId'] as String,
     at: TabEvent._read_at(json['at']),
+    additionalProperties: TabEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabEvent._readExtras(TabEvent._extras(json, 'additionalProperties')),
   );
 }
 

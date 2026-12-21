@@ -27,20 +27,20 @@ $TabDetailCopyWith<TabDetail> get copyWith => _$TabDetailCopyWithImpl<TabDetail>
 @override
 bool operator ==(Object other) {
   final _this = this as TabDetail;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabDetail&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.diningTable, _this.diningTable) || other.diningTable == _this.diningTable)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.openedAt, _this.openedAt) || other.openedAt == _this.openedAt)&&(identical(other.openedBy, _this.openedBy) || other.openedBy == _this.openedBy)&&(identical(other.closedAt, _this.closedAt) || other.closedAt == _this.closedAt)&&(identical(other.activeItemCount, _this.activeItemCount) || other.activeItemCount == _this.activeItemCount)&&(identical(other.totals, _this.totals) || other.totals == _this.totals)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.closedBy, _this.closedBy) || other.closedBy == _this.closedBy)&&(identical(other.cancelReason, _this.cancelReason) || other.cancelReason == _this.cancelReason)&&(identical(other.reopenedAt, _this.reopenedAt) || other.reopenedAt == _this.reopenedAt)&&(identical(other.reopenedBy, _this.reopenedBy) || other.reopenedBy == _this.reopenedBy)&&(identical(other.reopenReason, _this.reopenReason) || other.reopenReason == _this.reopenReason));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabDetail&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.diningTable, _this.diningTable) || other.diningTable == _this.diningTable)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.openedAt, _this.openedAt) || other.openedAt == _this.openedAt)&&(identical(other.openedBy, _this.openedBy) || other.openedBy == _this.openedBy)&&(identical(other.closedAt, _this.closedAt) || other.closedAt == _this.closedAt)&&(identical(other.activeItemCount, _this.activeItemCount) || other.activeItemCount == _this.activeItemCount)&&(identical(other.totals, _this.totals) || other.totals == _this.totals)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.closedBy, _this.closedBy) || other.closedBy == _this.closedBy)&&(identical(other.cancelReason, _this.cancelReason) || other.cancelReason == _this.cancelReason)&&(identical(other.reopenedAt, _this.reopenedAt) || other.reopenedAt == _this.reopenedAt)&&(identical(other.reopenedBy, _this.reopenedBy) || other.reopenedBy == _this.reopenedBy)&&(identical(other.reopenReason, _this.reopenReason) || other.reopenReason == _this.reopenReason)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TabDetail;
-  return Object.hash(runtimeType,_this.id,_this.number,_this.status,_this.diningTable,_this.customerName,_this.openedAt,_this.openedBy,_this.closedAt,_this.activeItemCount,_this.totals,const DeepCollectionEquality().hash(_this.items),_this.closedBy,_this.cancelReason,_this.reopenedAt,_this.reopenedBy,_this.reopenReason);
+  return Object.hash(runtimeType,_this.id,_this.number,_this.status,_this.diningTable,_this.customerName,_this.openedAt,_this.openedBy,_this.closedAt,_this.activeItemCount,_this.totals,const DeepCollectionEquality().hash(_this.items),_this.closedBy,_this.cancelReason,_this.reopenedAt,_this.reopenedBy,_this.reopenReason,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TabDetail;
-  return 'TabDetail(id: ${_this.id}, number: ${_this.number}, status: ${_this.status}, diningTable: ${_this.diningTable}, customerName: ${_this.customerName}, openedAt: ${_this.openedAt}, openedBy: ${_this.openedBy}, closedAt: ${_this.closedAt}, activeItemCount: ${_this.activeItemCount}, totals: ${_this.totals}, items: ${_this.items}, closedBy: ${_this.closedBy}, cancelReason: ${_this.cancelReason}, reopenedAt: ${_this.reopenedAt}, reopenedBy: ${_this.reopenedBy}, reopenReason: ${_this.reopenReason})';
+  return 'TabDetail(id: ${_this.id}, number: ${_this.number}, status: ${_this.status}, diningTable: ${_this.diningTable}, customerName: ${_this.customerName}, openedAt: ${_this.openedAt}, openedBy: ${_this.openedBy}, closedAt: ${_this.closedAt}, activeItemCount: ${_this.activeItemCount}, totals: ${_this.totals}, items: ${_this.items}, closedBy: ${_this.closedBy}, cancelReason: ${_this.cancelReason}, reopenedAt: ${_this.reopenedAt}, reopenedBy: ${_this.reopenedBy}, reopenReason: ${_this.reopenReason}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TabDetailCopyWith<$Res>  {
   factory $TabDetailCopyWith(TabDetail value, $Res Function(TabDetail) _then) = _$TabDetailCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_number, toJson: TabDetail._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_status, toJson: TabDetail._write_status) TabDetailStatus status,@JsonKey(required: true, disallowNullValue: true) DiningTableRef diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_openedAt, toJson: TabDetail._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabDetail._read_closedAt, toJson: TabDetail._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_activeItemCount, toJson: TabDetail._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(required: true, disallowNullValue: true) List<TabItem> items,@JsonKey(required: true, disallowNullValue: true) UserRef closedBy,@JsonKey(required: true) String? cancelReason,@JsonKey(required: true, fromJson: TabDetail._read_reopenedAt, toJson: TabDetail._write_reopenedAt) DateTime? reopenedAt,@JsonKey(required: true, disallowNullValue: true) UserRef reopenedBy,@JsonKey(required: true) String? reopenReason
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_number, toJson: TabDetail._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_status, toJson: TabDetail._write_status) TabDetailStatus status,@JsonKey(required: true, disallowNullValue: true) DiningTableRef diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_openedAt, toJson: TabDetail._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabDetail._read_closedAt, toJson: TabDetail._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_activeItemCount, toJson: TabDetail._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(required: true, disallowNullValue: true) List<TabItem> items,@JsonKey(required: true, disallowNullValue: true) UserRef closedBy,@JsonKey(required: true) String? cancelReason,@JsonKey(required: true, fromJson: TabDetail._read_reopenedAt, toJson: TabDetail._write_reopenedAt) DateTime? reopenedAt,@JsonKey(required: true, disallowNullValue: true) UserRef reopenedBy,@JsonKey(required: true) String? reopenReason,@JsonKey(readValue: TabDetail._extras, fromJson: TabDetail._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,7 +68,7 @@ class _$TabDetailCopyWithImpl<$Res>
 
 /// Create a copy of TabDetail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = null,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,Object? items = null,Object? closedBy = null,Object? cancelReason = freezed,Object? reopenedAt = freezed,Object? reopenedBy = null,Object? reopenReason = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = null,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,Object? items = null,Object? closedBy = null,Object? cancelReason = freezed,Object? reopenedAt = freezed,Object? reopenedBy = null,Object? reopenReason = freezed,Object? additionalProperties = null,}) {
   return _then(TabDetail(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -86,7 +86,8 @@ as UserRef,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelRe
 as String?,reopenedAt: freezed == reopenedAt ? _self.reopenedAt : reopenedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,reopenedBy: null == reopenedBy ? _self.reopenedBy : reopenedBy // ignore: cast_nullable_to_non_nullable
 as UserRef,reopenReason: freezed == reopenReason ? _self.reopenReason : reopenReason // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 /// Create a copy of TabDetail

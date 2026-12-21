@@ -27,20 +27,20 @@ $CatalogProductCopyWith<CatalogProduct> get copyWith => _$CatalogProductCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as CatalogProduct;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogProduct&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.priceCents, _this.priceCents) || other.priceCents == _this.priceCents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogProduct&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.priceCents, _this.priceCents) || other.priceCents == _this.priceCents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CatalogProduct;
-  return Object.hash(runtimeType,_this.id,_this.categoryId,_this.name,_this.description,_this.priceCents);
+  return Object.hash(runtimeType,_this.id,_this.categoryId,_this.name,_this.description,_this.priceCents,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as CatalogProduct;
-  return 'CatalogProduct(id: ${_this.id}, categoryId: ${_this.categoryId}, name: ${_this.name}, description: ${_this.description}, priceCents: ${_this.priceCents})';
+  return 'CatalogProduct(id: ${_this.id}, categoryId: ${_this.categoryId}, name: ${_this.name}, description: ${_this.description}, priceCents: ${_this.priceCents}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CatalogProductCopyWith<$Res>  {
   factory $CatalogProductCopyWith(CatalogProduct value, $Res Function(CatalogProduct) _then) = _$CatalogProductCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true) String? categoryId,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true) String? description,@JsonKey(required: true, disallowNullValue: true, fromJson: CatalogProduct._read_priceCents, toJson: CatalogProduct._write_priceCents) int priceCents
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true) String? categoryId,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true) String? description,@JsonKey(required: true, disallowNullValue: true, fromJson: CatalogProduct._read_priceCents, toJson: CatalogProduct._write_priceCents) int priceCents,@JsonKey(readValue: CatalogProduct._extras, fromJson: CatalogProduct._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,14 +68,15 @@ class _$CatalogProductCopyWithImpl<$Res>
 
 /// Create a copy of CatalogProduct
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? categoryId = freezed,Object? name = null,Object? description = freezed,Object? priceCents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? categoryId = freezed,Object? name = null,Object? description = freezed,Object? priceCents = null,Object? additionalProperties = null,}) {
   return _then(CatalogProduct(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,priceCents: null == priceCents ? _self.priceCents : priceCents // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

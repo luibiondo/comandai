@@ -15,7 +15,7 @@ part 'tab_detail.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const TabDetail({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -90,7 +90,33 @@ class const TabDetail({
   required final UserRef reopenedBy,
 
   @JsonKey(required: true) required final String? reopenReason,
+
+  @JsonKey(
+    readValue: TabDetail._extras,
+    fromJson: TabDetail._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$TabDetail {
+  static const _knownKeys = <String>{
+    "id",
+    "number",
+    "status",
+    "diningTable",
+    "customerName",
+    "openedAt",
+    "openedBy",
+    "closedAt",
+    "activeItemCount",
+    "totals",
+    "items",
+    "closedBy",
+    "cancelReason",
+    "reopenedAt",
+    "reopenedBy",
+    "reopenReason",
+  };
+
   factory TabDetail.fromJson(Map<String, Object?> json) =>
       _$TabDetailFromJson(json);
 
@@ -113,7 +139,17 @@ class const TabDetail({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_reopenedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  Map<String, Object?> toJson() => _$TabDetailToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$TabDetailToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

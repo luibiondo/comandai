@@ -17,7 +17,26 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .addBearerAuth()
     .build();
 
-  return SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, config);
+  openAdditiveProperties(document.components?.schemas);
+  return document;
+}
+
+/**
+ * O Zod 4 fecha os objetos (`additionalProperties: false`), e o gerador Dart
+ * transforma isso em "recusar chave desconhecida". App instalado não se
+ * atualiza junto com a API, então um campo novo na resposta não pode quebrar
+ * a leitura. Só o contrato publicado muda: a validação de entrada (pipes Zod)
+ * segue estrita.
+ */
+function openAdditiveProperties(node: unknown): void {
+  if (Array.isArray(node)) {
+    node.forEach(openAdditiveProperties);
+  } else if (node && typeof node === 'object') {
+    const record = node as Record<string, unknown>;
+    if (record.additionalProperties === false) delete record.additionalProperties;
+    Object.values(record).forEach(openAdditiveProperties);
+  }
 }
 
 /**

@@ -9,13 +9,6 @@ part of 'login_response.dart';
 LoginResponse _$LoginResponseFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'accessToken',
-      'refreshToken',
-      'tokenType',
-      'expiresIn',
-      'user',
-    ],
     requiredKeys: const [
       'accessToken',
       'refreshToken',
@@ -37,6 +30,12 @@ LoginResponse _$LoginResponseFromJson(Map<String, dynamic> json) {
     tokenType: LoginResponse._read_tokenType(json['tokenType']),
     expiresIn: LoginResponse._read_expiresIn(json['expiresIn']),
     user: AuthUser.fromJson(json['user'] as Map<String, dynamic>),
+    additionalProperties:
+        LoginResponse._extras(json, 'additionalProperties') == null
+        ? const {}
+        : LoginResponse._readExtras(
+            LoginResponse._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

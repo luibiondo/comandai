@@ -12,7 +12,7 @@ part 'catalog.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const Catalog({
   @JsonKey(required: true, disallowNullValue: true)
@@ -20,9 +20,28 @@ class const Catalog({
 
   @JsonKey(required: true, disallowNullValue: true)
   required final List<CatalogProduct> products,
+
+  @JsonKey(
+    readValue: Catalog._extras,
+    fromJson: Catalog._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$Catalog {
+  static const _knownKeys = <String>{"categories", "products"};
+
   factory Catalog.fromJson(Map<String, Object?> json) =>
       _$CatalogFromJson(json);
 
-  Map<String, Object?> toJson() => _$CatalogToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$CatalogToJson(this),
+  };
 }

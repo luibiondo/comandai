@@ -9,7 +9,6 @@ part of 'category.dart';
 Category _$CategoryFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'name', 'sortOrder', 'productCount'],
     requiredKeys: const ['id', 'name', 'sortOrder', 'productCount'],
     disallowNullValues: const ['id', 'name', 'sortOrder', 'productCount'],
   );
@@ -18,6 +17,9 @@ Category _$CategoryFromJson(Map<String, dynamic> json) {
     name: json['name'] as String,
     sortOrder: Category._read_sortOrder(json['sortOrder']),
     productCount: Category._read_productCount(json['productCount']),
+    additionalProperties: Category._extras(json, 'additionalProperties') == null
+        ? const {}
+        : Category._readExtras(Category._extras(json, 'additionalProperties')),
   );
 }
 

@@ -2,19 +2,50 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'create_user_request_role.g.dart';
+part 'create_user_request_role.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum CreateUserRequestRole {
+enum CreateUserRequestRoleValue {
   admin("ADMIN"),
   employee("EMPLOYEE");
 
-  const CreateUserRequestRole(this.value);
-
-  factory CreateUserRequestRole.fromJson(Object? json) =>
-      $enumDecode(_$CreateUserRequestRoleEnumMap, json);
-
+  const CreateUserRequestRoleValue(this.value);
   final String value;
+}
 
-  String toJson() => _$CreateUserRequestRoleEnumMap[this]!;
+sealed class CreateUserRequestRole {
+  const CreateUserRequestRole();
+  static const admin = CreateUserRequestRoleKnown(
+    CreateUserRequestRoleValue.admin,
+  );
+  static const employee = CreateUserRequestRoleKnown(
+    CreateUserRequestRoleValue.employee,
+  );
+  factory CreateUserRequestRole.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "CreateUserRequestRole");
+    }
+    for (final value in CreateUserRequestRoleValue.values) {
+      if (value.value == json) return CreateUserRequestRoleKnown(value);
+    }
+    return CreateUserRequestRoleUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class CreateUserRequestRoleKnown extends CreateUserRequestRole
+    with _$CreateUserRequestRoleKnown {
+  const CreateUserRequestRoleKnown(this.value);
+  final CreateUserRequestRoleValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class CreateUserRequestRoleUnknown extends CreateUserRequestRole
+    with _$CreateUserRequestRoleUnknown {
+  const CreateUserRequestRoleUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

@@ -9,13 +9,18 @@ part of 'dining_table_ref.dart';
 DiningTableRef _$DiningTableRefFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'number'],
     requiredKeys: const ['id', 'number'],
     disallowNullValues: const ['id', 'number'],
   );
   return DiningTableRef(
     id: json['id'] as String,
     number: DiningTableRef._read_number(json['number']),
+    additionalProperties:
+        DiningTableRef._extras(json, 'additionalProperties') == null
+        ? const {}
+        : DiningTableRef._readExtras(
+            DiningTableRef._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

@@ -27,20 +27,20 @@ $TabSummaryCopyWith<TabSummary> get copyWith => _$TabSummaryCopyWithImpl<TabSumm
 @override
 bool operator ==(Object other) {
   final _this = this as TabSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.diningTable, _this.diningTable) || other.diningTable == _this.diningTable)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.openedAt, _this.openedAt) || other.openedAt == _this.openedAt)&&(identical(other.openedBy, _this.openedBy) || other.openedBy == _this.openedBy)&&(identical(other.closedAt, _this.closedAt) || other.closedAt == _this.closedAt)&&(identical(other.activeItemCount, _this.activeItemCount) || other.activeItemCount == _this.activeItemCount)&&(identical(other.totals, _this.totals) || other.totals == _this.totals));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.diningTable, _this.diningTable) || other.diningTable == _this.diningTable)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.openedAt, _this.openedAt) || other.openedAt == _this.openedAt)&&(identical(other.openedBy, _this.openedBy) || other.openedBy == _this.openedBy)&&(identical(other.closedAt, _this.closedAt) || other.closedAt == _this.closedAt)&&(identical(other.activeItemCount, _this.activeItemCount) || other.activeItemCount == _this.activeItemCount)&&(identical(other.totals, _this.totals) || other.totals == _this.totals)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TabSummary;
-  return Object.hash(runtimeType,_this.id,_this.number,_this.status,_this.diningTable,_this.customerName,_this.openedAt,_this.openedBy,_this.closedAt,_this.activeItemCount,_this.totals);
+  return Object.hash(runtimeType,_this.id,_this.number,_this.status,_this.diningTable,_this.customerName,_this.openedAt,_this.openedBy,_this.closedAt,_this.activeItemCount,_this.totals,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TabSummary;
-  return 'TabSummary(id: ${_this.id}, number: ${_this.number}, status: ${_this.status}, diningTable: ${_this.diningTable}, customerName: ${_this.customerName}, openedAt: ${_this.openedAt}, openedBy: ${_this.openedBy}, closedAt: ${_this.closedAt}, activeItemCount: ${_this.activeItemCount}, totals: ${_this.totals})';
+  return 'TabSummary(id: ${_this.id}, number: ${_this.number}, status: ${_this.status}, diningTable: ${_this.diningTable}, customerName: ${_this.customerName}, openedAt: ${_this.openedAt}, openedBy: ${_this.openedBy}, closedAt: ${_this.closedAt}, activeItemCount: ${_this.activeItemCount}, totals: ${_this.totals}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TabSummaryCopyWith<$Res>  {
   factory $TabSummaryCopyWith(TabSummary value, $Res Function(TabSummary) _then) = _$TabSummaryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_number, toJson: TabSummary._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_status, toJson: TabSummary._write_status) TabSummaryStatus status,@JsonKey(required: true, disallowNullValue: true) DiningTableRef diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_openedAt, toJson: TabSummary._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabSummary._read_closedAt, toJson: TabSummary._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_activeItemCount, toJson: TabSummary._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_number, toJson: TabSummary._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_status, toJson: TabSummary._write_status) TabSummaryStatus status,@JsonKey(required: true, disallowNullValue: true) DiningTableRef diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_openedAt, toJson: TabSummary._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabSummary._read_closedAt, toJson: TabSummary._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabSummary._read_activeItemCount, toJson: TabSummary._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(readValue: TabSummary._extras, fromJson: TabSummary._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,7 +68,7 @@ class _$TabSummaryCopyWithImpl<$Res>
 
 /// Create a copy of TabSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = null,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? status = null,Object? diningTable = null,Object? customerName = freezed,Object? openedAt = null,Object? openedBy = null,Object? closedAt = freezed,Object? activeItemCount = null,Object? totals = null,Object? additionalProperties = null,}) {
   return _then(TabSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -80,7 +80,8 @@ as DateTime,openedBy: null == openedBy ? _self.openedBy : openedBy // ignore: ca
 as UserRef,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,activeItemCount: null == activeItemCount ? _self.activeItemCount : activeItemCount // ignore: cast_nullable_to_non_nullable
 as int,totals: null == totals ? _self.totals : totals // ignore: cast_nullable_to_non_nullable
-as TabTotals,
+as TabTotals,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 /// Create a copy of TabSummary

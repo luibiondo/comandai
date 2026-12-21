@@ -9,7 +9,7 @@ part 'sales_report_product.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const SalesReportProduct({
   @JsonKey(required: true, disallowNullValue: true)
@@ -36,7 +36,21 @@ class const SalesReportProduct({
     toJson: SalesReportProduct._write_totalCents,
   )
   required final int totalCents,
+
+  @JsonKey(
+    readValue: SalesReportProduct._extras,
+    fromJson: SalesReportProduct._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$SalesReportProduct {
+  static const _knownKeys = <String>{
+    "productId",
+    "productName",
+    "quantity",
+    "totalCents",
+  };
+
   factory SalesReportProduct.fromJson(Map<String, Object?> json) =>
       _$SalesReportProductFromJson(json);
 
@@ -44,7 +58,17 @@ class const SalesReportProduct({
   static Object? _write_quantity(int value) => value;
   static int _read_totalCents(Object? value) => _readJsonInteger(value);
   static Object? _write_totalCents(int value) => value;
-  Map<String, Object?> toJson() => _$SalesReportProductToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$SalesReportProductToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

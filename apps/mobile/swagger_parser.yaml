@@ -5,3 +5,5 @@ swagger_parser:
     root_api_class_name: ComandaiApi
     http_client: dio
     serializer: freezed
+    # Valor de enum novo na API não pode quebrar o app instalado: vira *Unknown.
+    unknown_enum_values: preserve

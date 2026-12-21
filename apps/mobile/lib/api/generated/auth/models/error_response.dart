@@ -12,7 +12,7 @@ part 'error_response.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const ErrorResponse({
   @JsonKey(
@@ -42,7 +42,22 @@ class const ErrorResponse({
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final List<String>? productIds,
+
+  @JsonKey(
+    readValue: ErrorResponse._extras,
+    fromJson: ErrorResponse._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$ErrorResponse {
+  static const _knownKeys = <String>{
+    "statusCode",
+    "code",
+    "message",
+    "error",
+    "productIds",
+  };
+
   factory ErrorResponse.fromJson(Map<String, Object?> json) =>
       _$ErrorResponseFromJson(json);
 
@@ -54,7 +69,17 @@ class const ErrorResponse({
   static ErrorResponseMessage _read_message(Object? value) =>
       ErrorResponseMessage.fromJson(value);
   static Object? _write_message(ErrorResponseMessage value) => value.toJson();
-  Map<String, Object?> toJson() => _$ErrorResponseToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$ErrorResponseToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

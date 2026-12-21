@@ -27,20 +27,20 @@ $DiningTableStatusCopyWith<DiningTableStatus> get copyWith => _$DiningTableStatu
 @override
 bool operator ==(Object other) {
   final _this = this as DiningTableStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiningTableStatus&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.openTabCount, _this.openTabCount) || other.openTabCount == _this.openTabCount)&&(identical(other.openSince, _this.openSince) || other.openSince == _this.openSince)&&(identical(other.openSubtotalCents, _this.openSubtotalCents) || other.openSubtotalCents == _this.openSubtotalCents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DiningTableStatus&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.openTabCount, _this.openTabCount) || other.openTabCount == _this.openTabCount)&&(identical(other.openSince, _this.openSince) || other.openSince == _this.openSince)&&(identical(other.openSubtotalCents, _this.openSubtotalCents) || other.openSubtotalCents == _this.openSubtotalCents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DiningTableStatus;
-  return Object.hash(runtimeType,_this.id,_this.number,_this.isActive,_this.openTabCount,_this.openSince,_this.openSubtotalCents);
+  return Object.hash(runtimeType,_this.id,_this.number,_this.isActive,_this.openTabCount,_this.openSince,_this.openSubtotalCents,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as DiningTableStatus;
-  return 'DiningTableStatus(id: ${_this.id}, number: ${_this.number}, isActive: ${_this.isActive}, openTabCount: ${_this.openTabCount}, openSince: ${_this.openSince}, openSubtotalCents: ${_this.openSubtotalCents})';
+  return 'DiningTableStatus(id: ${_this.id}, number: ${_this.number}, isActive: ${_this.isActive}, openTabCount: ${_this.openTabCount}, openSince: ${_this.openSince}, openSubtotalCents: ${_this.openSubtotalCents}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $DiningTableStatusCopyWith<$Res>  {
   factory $DiningTableStatusCopyWith(DiningTableStatus value, $Res Function(DiningTableStatus) _then) = _$DiningTableStatusCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_number, toJson: DiningTableStatus._write_number) int number,@JsonKey(required: true, disallowNullValue: true) bool isActive,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_openTabCount, toJson: DiningTableStatus._write_openTabCount) int openTabCount,@JsonKey(required: true, fromJson: DiningTableStatus._read_openSince, toJson: DiningTableStatus._write_openSince) DateTime? openSince,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_openSubtotalCents, toJson: DiningTableStatus._write_openSubtotalCents) int openSubtotalCents
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_number, toJson: DiningTableStatus._write_number) int number,@JsonKey(required: true, disallowNullValue: true) bool isActive,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_openTabCount, toJson: DiningTableStatus._write_openTabCount) int openTabCount,@JsonKey(required: true, fromJson: DiningTableStatus._read_openSince, toJson: DiningTableStatus._write_openSince) DateTime? openSince,@JsonKey(required: true, disallowNullValue: true, fromJson: DiningTableStatus._read_openSubtotalCents, toJson: DiningTableStatus._write_openSubtotalCents) int openSubtotalCents,@JsonKey(readValue: DiningTableStatus._extras, fromJson: DiningTableStatus._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,7 +68,7 @@ class _$DiningTableStatusCopyWithImpl<$Res>
 
 /// Create a copy of DiningTableStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? isActive = null,Object? openTabCount = null,Object? openSince = freezed,Object? openSubtotalCents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? isActive = null,Object? openTabCount = null,Object? openSince = freezed,Object? openSubtotalCents = null,Object? additionalProperties = null,}) {
   return _then(DiningTableStatus(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -76,7 +76,8 @@ as int,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nu
 as bool,openTabCount: null == openTabCount ? _self.openTabCount : openTabCount // ignore: cast_nullable_to_non_nullable
 as int,openSince: freezed == openSince ? _self.openSince : openSince // ignore: cast_nullable_to_non_nullable
 as DateTime?,openSubtotalCents: null == openSubtotalCents ? _self.openSubtotalCents : openSubtotalCents // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

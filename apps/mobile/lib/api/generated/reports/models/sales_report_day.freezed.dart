@@ -27,20 +27,20 @@ $SalesReportDayCopyWith<SalesReportDay> get copyWith => _$SalesReportDayCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as SalesReportDay;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportDay&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.tabCount, _this.tabCount) || other.tabCount == _this.tabCount)&&(identical(other.subtotalCents, _this.subtotalCents) || other.subtotalCents == _this.subtotalCents)&&(identical(other.serviceFeeCents, _this.serviceFeeCents) || other.serviceFeeCents == _this.serviceFeeCents)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportDay&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.tabCount, _this.tabCount) || other.tabCount == _this.tabCount)&&(identical(other.subtotalCents, _this.subtotalCents) || other.subtotalCents == _this.subtotalCents)&&(identical(other.serviceFeeCents, _this.serviceFeeCents) || other.serviceFeeCents == _this.serviceFeeCents)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SalesReportDay;
-  return Object.hash(runtimeType,_this.date,_this.tabCount,_this.subtotalCents,_this.serviceFeeCents,_this.totalCents);
+  return Object.hash(runtimeType,_this.date,_this.tabCount,_this.subtotalCents,_this.serviceFeeCents,_this.totalCents,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as SalesReportDay;
-  return 'SalesReportDay(date: ${_this.date}, tabCount: ${_this.tabCount}, subtotalCents: ${_this.subtotalCents}, serviceFeeCents: ${_this.serviceFeeCents}, totalCents: ${_this.totalCents})';
+  return 'SalesReportDay(date: ${_this.date}, tabCount: ${_this.tabCount}, subtotalCents: ${_this.subtotalCents}, serviceFeeCents: ${_this.serviceFeeCents}, totalCents: ${_this.totalCents}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $SalesReportDayCopyWith<$Res>  {
   factory $SalesReportDayCopyWith(SalesReportDay value, $Res Function(SalesReportDay) _then) = _$SalesReportDayCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String date,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_tabCount, toJson: SalesReportDay._write_tabCount) int tabCount,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_subtotalCents, toJson: SalesReportDay._write_subtotalCents) int subtotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_serviceFeeCents, toJson: SalesReportDay._write_serviceFeeCents) int serviceFeeCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_totalCents, toJson: SalesReportDay._write_totalCents) int totalCents
+@JsonKey(required: true, disallowNullValue: true) String date,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_tabCount, toJson: SalesReportDay._write_tabCount) int tabCount,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_subtotalCents, toJson: SalesReportDay._write_subtotalCents) int subtotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_serviceFeeCents, toJson: SalesReportDay._write_serviceFeeCents) int serviceFeeCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportDay._read_totalCents, toJson: SalesReportDay._write_totalCents) int totalCents,@JsonKey(readValue: SalesReportDay._extras, fromJson: SalesReportDay._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,14 +68,15 @@ class _$SalesReportDayCopyWithImpl<$Res>
 
 /// Create a copy of SalesReportDay
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? tabCount = null,Object? subtotalCents = null,Object? serviceFeeCents = null,Object? totalCents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? tabCount = null,Object? subtotalCents = null,Object? serviceFeeCents = null,Object? totalCents = null,Object? additionalProperties = null,}) {
   return _then(SalesReportDay(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as String,tabCount: null == tabCount ? _self.tabCount : tabCount // ignore: cast_nullable_to_non_nullable
 as int,subtotalCents: null == subtotalCents ? _self.subtotalCents : subtotalCents // ignore: cast_nullable_to_non_nullable
 as int,serviceFeeCents: null == serviceFeeCents ? _self.serviceFeeCents : serviceFeeCents // ignore: cast_nullable_to_non_nullable
 as int,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

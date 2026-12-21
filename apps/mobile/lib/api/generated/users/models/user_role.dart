@@ -2,19 +2,44 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'user_role.g.dart';
+part 'user_role.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum UserRole {
+enum UserRoleValue {
   admin("ADMIN"),
   employee("EMPLOYEE");
 
-  const UserRole(this.value);
-
-  factory UserRole.fromJson(Object? json) =>
-      $enumDecode(_$UserRoleEnumMap, json);
-
+  const UserRoleValue(this.value);
   final String value;
+}
 
-  String toJson() => _$UserRoleEnumMap[this]!;
+sealed class UserRole {
+  const UserRole();
+  static const admin = UserRoleKnown(UserRoleValue.admin);
+  static const employee = UserRoleKnown(UserRoleValue.employee);
+  factory UserRole.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "UserRole");
+    }
+    for (final value in UserRoleValue.values) {
+      if (value.value == json) return UserRoleKnown(value);
+    }
+    return UserRoleUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class UserRoleKnown extends UserRole with _$UserRoleKnown {
+  const UserRoleKnown(this.value);
+  final UserRoleValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class UserRoleUnknown extends UserRole with _$UserRoleUnknown {
+  const UserRoleUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

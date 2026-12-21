@@ -9,15 +9,6 @@ part of 'user.dart';
 User _$UserFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'restaurantId',
-      'name',
-      'email',
-      'role',
-      'isActive',
-      'createdAt',
-    ],
     requiredKeys: const [
       'id',
       'restaurantId',
@@ -45,6 +36,9 @@ User _$UserFromJson(Map<String, dynamic> json) {
     role: User._read_role(json['role']),
     isActive: json['isActive'] as bool,
     createdAt: User._read_createdAt(json['createdAt']),
+    additionalProperties: User._extras(json, 'additionalProperties') == null
+        ? const {}
+        : User._readExtras(User._extras(json, 'additionalProperties')),
   );
 }
 

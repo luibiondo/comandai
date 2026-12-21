@@ -2,20 +2,50 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'update_user_request_role.g.dart';
+part 'update_user_request_role.freezed.dart';
 
-/// Mudar o próprio papel é recusado (`SELF_LOCKOUT`), para o restaurante nunca ficar sem ADMIN.
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum UpdateUserRequestRole {
+enum UpdateUserRequestRoleValue {
   admin("ADMIN"),
   employee("EMPLOYEE");
 
-  const UpdateUserRequestRole(this.value);
-
-  factory UpdateUserRequestRole.fromJson(Object? json) =>
-      $enumDecode(_$UpdateUserRequestRoleEnumMap, json);
-
+  const UpdateUserRequestRoleValue(this.value);
   final String value;
+}
 
-  String toJson() => _$UpdateUserRequestRoleEnumMap[this]!;
+sealed class UpdateUserRequestRole {
+  const UpdateUserRequestRole();
+  static const admin = UpdateUserRequestRoleKnown(
+    UpdateUserRequestRoleValue.admin,
+  );
+  static const employee = UpdateUserRequestRoleKnown(
+    UpdateUserRequestRoleValue.employee,
+  );
+  factory UpdateUserRequestRole.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "UpdateUserRequestRole");
+    }
+    for (final value in UpdateUserRequestRoleValue.values) {
+      if (value.value == json) return UpdateUserRequestRoleKnown(value);
+    }
+    return UpdateUserRequestRoleUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class UpdateUserRequestRoleKnown extends UpdateUserRequestRole
+    with _$UpdateUserRequestRoleKnown {
+  const UpdateUserRequestRoleKnown(this.value);
+  final UpdateUserRequestRoleValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class UpdateUserRequestRoleUnknown extends UpdateUserRequestRole
+    with _$UpdateUserRequestRoleUnknown {
+  const UpdateUserRequestRoleUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

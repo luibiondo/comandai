@@ -2,10 +2,9 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'error_response_code.g.dart';
+part 'error_response_code.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum ErrorResponseCode {
+enum ErrorResponseCodeValue {
   tabNotFound("TAB_NOT_FOUND"),
   itemNotFound("ITEM_NOT_FOUND"),
   diningTableNotFound("DINING_TABLE_NOT_FOUND"),
@@ -30,12 +29,107 @@ enum ErrorResponseCode {
   lastAdmin("LAST_ADMIN"),
   tooManyRequests("TOO_MANY_REQUESTS");
 
-  const ErrorResponseCode(this.value);
-
-  factory ErrorResponseCode.fromJson(Object? json) =>
-      $enumDecode(_$ErrorResponseCodeEnumMap, json);
-
+  const ErrorResponseCodeValue(this.value);
   final String value;
+}
 
-  String toJson() => _$ErrorResponseCodeEnumMap[this]!;
+sealed class ErrorResponseCode {
+  const ErrorResponseCode();
+  static const tabNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabNotFound,
+  );
+  static const itemNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.itemNotFound,
+  );
+  static const diningTableNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.diningTableNotFound,
+  );
+  static const productUnavailable = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.productUnavailable,
+  );
+  static const tabNumberInUse = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabNumberInUse,
+  );
+  static const tabNotOpen = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabNotOpen,
+  );
+  static const tabEmpty = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabEmpty,
+  );
+  static const idConflict = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.idConflict,
+  );
+  static const cancelWindowExpired = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.cancelWindowExpired,
+  );
+  static const tabHasItems = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabHasItems,
+  );
+  static const categoryNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.categoryNotFound,
+  );
+  static const productNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.productNotFound,
+  );
+  static const userNotFound = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.userNotFound,
+  );
+  static const categoryNameInUse = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.categoryNameInUse,
+  );
+  static const diningTableNumberInUse = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.diningTableNumberInUse,
+  );
+  static const diningTableHasOpenTabs = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.diningTableHasOpenTabs,
+  );
+  static const emailInUse = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.emailInUse,
+  );
+  static const selfLockout = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.selfLockout,
+  );
+  static const tabNotClosed = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tabNotClosed,
+  );
+  static const invalidCurrentPassword = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.invalidCurrentPassword,
+  );
+  static const invalidRange = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.invalidRange,
+  );
+  static const lastAdmin = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.lastAdmin,
+  );
+  static const tooManyRequests = ErrorResponseCodeKnown(
+    ErrorResponseCodeValue.tooManyRequests,
+  );
+  factory ErrorResponseCode.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "ErrorResponseCode");
+    }
+    for (final value in ErrorResponseCodeValue.values) {
+      if (value.value == json) return ErrorResponseCodeKnown(value);
+    }
+    return ErrorResponseCodeUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class ErrorResponseCodeKnown extends ErrorResponseCode
+    with _$ErrorResponseCodeKnown {
+  const ErrorResponseCodeKnown(this.value);
+  final ErrorResponseCodeValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class ErrorResponseCodeUnknown extends ErrorResponseCode
+    with _$ErrorResponseCodeUnknown {
+  const ErrorResponseCodeUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

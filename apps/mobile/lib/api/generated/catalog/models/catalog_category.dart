@@ -9,7 +9,7 @@ part 'catalog_category.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const CatalogCategory({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -23,13 +23,32 @@ class const CatalogCategory({
     toJson: CatalogCategory._write_sortOrder,
   )
   required final int sortOrder,
+
+  @JsonKey(
+    readValue: CatalogCategory._extras,
+    fromJson: CatalogCategory._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$CatalogCategory {
+  static const _knownKeys = <String>{"id", "name", "sortOrder"};
+
   factory CatalogCategory.fromJson(Map<String, Object?> json) =>
       _$CatalogCategoryFromJson(json);
 
   static int _read_sortOrder(Object? value) => _readJsonInteger(value);
   static Object? _write_sortOrder(int value) => value;
-  Map<String, Object?> toJson() => _$CatalogCategoryToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$CatalogCategoryToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

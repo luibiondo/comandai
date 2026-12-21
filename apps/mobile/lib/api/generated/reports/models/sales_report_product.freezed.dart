@@ -27,20 +27,20 @@ $SalesReportProductCopyWith<SalesReportProduct> get copyWith => _$SalesReportPro
 @override
 bool operator ==(Object other) {
   final _this = this as SalesReportProduct;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportProduct&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.productName, _this.productName) || other.productName == _this.productName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportProduct&&(identical(other.productId, _this.productId) || other.productId == _this.productId)&&(identical(other.productName, _this.productName) || other.productName == _this.productName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SalesReportProduct;
-  return Object.hash(runtimeType,_this.productId,_this.productName,_this.quantity,_this.totalCents);
+  return Object.hash(runtimeType,_this.productId,_this.productName,_this.quantity,_this.totalCents,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as SalesReportProduct;
-  return 'SalesReportProduct(productId: ${_this.productId}, productName: ${_this.productName}, quantity: ${_this.quantity}, totalCents: ${_this.totalCents})';
+  return 'SalesReportProduct(productId: ${_this.productId}, productName: ${_this.productName}, quantity: ${_this.quantity}, totalCents: ${_this.totalCents}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $SalesReportProductCopyWith<$Res>  {
   factory $SalesReportProductCopyWith(SalesReportProduct value, $Res Function(SalesReportProduct) _then) = _$SalesReportProductCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String productId,@JsonKey(required: true, disallowNullValue: true) String productName,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportProduct._read_quantity, toJson: SalesReportProduct._write_quantity) int quantity,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportProduct._read_totalCents, toJson: SalesReportProduct._write_totalCents) int totalCents
+@JsonKey(required: true, disallowNullValue: true) String productId,@JsonKey(required: true, disallowNullValue: true) String productName,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportProduct._read_quantity, toJson: SalesReportProduct._write_quantity) int quantity,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportProduct._read_totalCents, toJson: SalesReportProduct._write_totalCents) int totalCents,@JsonKey(readValue: SalesReportProduct._extras, fromJson: SalesReportProduct._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,13 +68,14 @@ class _$SalesReportProductCopyWithImpl<$Res>
 
 /// Create a copy of SalesReportProduct
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? productId = null,Object? productName = null,Object? quantity = null,Object? totalCents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? productId = null,Object? productName = null,Object? quantity = null,Object? totalCents = null,Object? additionalProperties = null,}) {
   return _then(SalesReportProduct(
 productId: null == productId ? _self.productId : productId // ignore: cast_nullable_to_non_nullable
 as String,productName: null == productName ? _self.productName : productName // ignore: cast_nullable_to_non_nullable
 as String,quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
 as int,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

@@ -2,20 +2,56 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'dining_tables_controller_list_include_inactive.g.dart';
+part 'dining_tables_controller_list_include_inactive.freezed.dart';
 
-/// `true` inclui as mesas inativas. Só vale para `ADMIN`; para `EMPLOYEE` é ignorado.
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum DiningTablesControllerListIncludeInactive {
+enum DiningTablesControllerListIncludeInactiveValue {
   true2("true"),
   false2("false");
 
-  const DiningTablesControllerListIncludeInactive(this.value);
-
-  factory DiningTablesControllerListIncludeInactive.fromJson(Object? json) =>
-      $enumDecode(_$DiningTablesControllerListIncludeInactiveEnumMap, json);
-
+  const DiningTablesControllerListIncludeInactiveValue(this.value);
   final String value;
+}
 
-  String toJson() => _$DiningTablesControllerListIncludeInactiveEnumMap[this]!;
+sealed class DiningTablesControllerListIncludeInactive {
+  const DiningTablesControllerListIncludeInactive();
+  static const true2 = DiningTablesControllerListIncludeInactiveKnown(
+    DiningTablesControllerListIncludeInactiveValue.true2,
+  );
+  static const false2 = DiningTablesControllerListIncludeInactiveKnown(
+    DiningTablesControllerListIncludeInactiveValue.false2,
+  );
+  factory DiningTablesControllerListIncludeInactive.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(
+        json,
+        "DiningTablesControllerListIncludeInactive",
+      );
+    }
+    for (final value in DiningTablesControllerListIncludeInactiveValue.values) {
+      if (value.value == json)
+        return DiningTablesControllerListIncludeInactiveKnown(value);
+    }
+    return DiningTablesControllerListIncludeInactiveUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class DiningTablesControllerListIncludeInactiveKnown
+    extends DiningTablesControllerListIncludeInactive
+    with _$DiningTablesControllerListIncludeInactiveKnown {
+  const DiningTablesControllerListIncludeInactiveKnown(this.value);
+  final DiningTablesControllerListIncludeInactiveValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class DiningTablesControllerListIncludeInactiveUnknown
+    extends DiningTablesControllerListIncludeInactive
+    with _$DiningTablesControllerListIncludeInactiveUnknown {
+  const DiningTablesControllerListIncludeInactiveUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

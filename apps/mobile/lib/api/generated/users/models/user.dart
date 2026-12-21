@@ -11,7 +11,7 @@ part 'user.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const User({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -41,7 +41,24 @@ class const User({
     toJson: User._write_createdAt,
   )
   required final DateTime createdAt,
+
+  @JsonKey(
+    readValue: User._extras,
+    fromJson: User._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$User {
+  static const _knownKeys = <String>{
+    "id",
+    "restaurantId",
+    "name",
+    "email",
+    "role",
+    "isActive",
+    "createdAt",
+  };
+
   factory User.fromJson(Map<String, Object?> json) => _$UserFromJson(json);
 
   static UserRole _read_role(Object? value) => UserRole.fromJson(value);
@@ -50,5 +67,15 @@ class const User({
       DateTime.parse(value as String).toUtc();
   static Object? _write_createdAt(DateTime value) =>
       value.toUtc().toIso8601String();
-  Map<String, Object?> toJson() => _$UserToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$UserToJson(this),
+  };
 }

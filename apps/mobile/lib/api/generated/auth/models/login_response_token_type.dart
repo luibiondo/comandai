@@ -2,18 +2,46 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'login_response_token_type.g.dart';
+part 'login_response_token_type.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum LoginResponseTokenType {
+enum LoginResponseTokenTypeValue {
   bearer("Bearer");
 
-  const LoginResponseTokenType(this.value);
-
-  factory LoginResponseTokenType.fromJson(Object? json) =>
-      $enumDecode(_$LoginResponseTokenTypeEnumMap, json);
-
+  const LoginResponseTokenTypeValue(this.value);
   final String value;
+}
 
-  String toJson() => _$LoginResponseTokenTypeEnumMap[this]!;
+sealed class LoginResponseTokenType {
+  const LoginResponseTokenType();
+  static const bearer = LoginResponseTokenTypeKnown(
+    LoginResponseTokenTypeValue.bearer,
+  );
+  factory LoginResponseTokenType.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "LoginResponseTokenType");
+    }
+    for (final value in LoginResponseTokenTypeValue.values) {
+      if (value.value == json) return LoginResponseTokenTypeKnown(value);
+    }
+    return LoginResponseTokenTypeUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class LoginResponseTokenTypeKnown extends LoginResponseTokenType
+    with _$LoginResponseTokenTypeKnown {
+  const LoginResponseTokenTypeKnown(this.value);
+  final LoginResponseTokenTypeValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class LoginResponseTokenTypeUnknown extends LoginResponseTokenType
+    with _$LoginResponseTokenTypeUnknown {
+  const LoginResponseTokenTypeUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

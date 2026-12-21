@@ -9,13 +9,6 @@ part of 'sales_report_day.dart';
 SalesReportDay _$SalesReportDayFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'date',
-      'tabCount',
-      'subtotalCents',
-      'serviceFeeCents',
-      'totalCents',
-    ],
     requiredKeys: const [
       'date',
       'tabCount',
@@ -39,6 +32,12 @@ SalesReportDay _$SalesReportDayFromJson(Map<String, dynamic> json) {
       json['serviceFeeCents'],
     ),
     totalCents: SalesReportDay._read_totalCents(json['totalCents']),
+    additionalProperties:
+        SalesReportDay._extras(json, 'additionalProperties') == null
+        ? const {}
+        : SalesReportDay._readExtras(
+            SalesReportDay._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

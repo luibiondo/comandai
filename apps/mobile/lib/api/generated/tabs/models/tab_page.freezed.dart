@@ -27,20 +27,20 @@ $TabPageCopyWith<TabPage> get copyWith => _$TabPageCopyWithImpl<TabPage>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as TabPage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabPage&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.nextCursor, _this.nextCursor) || other.nextCursor == _this.nextCursor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabPage&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.nextCursor, _this.nextCursor) || other.nextCursor == _this.nextCursor)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TabPage;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.nextCursor);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.nextCursor,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TabPage;
-  return 'TabPage(items: ${_this.items}, nextCursor: ${_this.nextCursor})';
+  return 'TabPage(items: ${_this.items}, nextCursor: ${_this.nextCursor}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TabPageCopyWith<$Res>  {
   factory $TabPageCopyWith(TabPage value, $Res Function(TabPage) _then) = _$TabPageCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) List<TabSummary> items,@JsonKey(required: true) String? nextCursor
+@JsonKey(required: true, disallowNullValue: true) List<TabSummary> items,@JsonKey(required: true) String? nextCursor,@JsonKey(readValue: TabPage._extras, fromJson: TabPage._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,11 +68,12 @@ class _$TabPageCopyWithImpl<$Res>
 
 /// Create a copy of TabPage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextCursor = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? nextCursor = freezed,Object? additionalProperties = null,}) {
   return _then(TabPage(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<TabSummary>,nextCursor: freezed == nextCursor ? _self.nextCursor : nextCursor // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

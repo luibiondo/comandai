@@ -2,20 +2,48 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'tab_summary_status.g.dart';
+part 'tab_summary_status.freezed.dart';
 
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum TabSummaryStatus {
+enum TabSummaryStatusValue {
   open("OPEN"),
   closed("CLOSED"),
   canceled("CANCELED");
 
-  const TabSummaryStatus(this.value);
-
-  factory TabSummaryStatus.fromJson(Object? json) =>
-      $enumDecode(_$TabSummaryStatusEnumMap, json);
-
+  const TabSummaryStatusValue(this.value);
   final String value;
+}
 
-  String toJson() => _$TabSummaryStatusEnumMap[this]!;
+sealed class TabSummaryStatus {
+  const TabSummaryStatus();
+  static const open = TabSummaryStatusKnown(TabSummaryStatusValue.open);
+  static const closed = TabSummaryStatusKnown(TabSummaryStatusValue.closed);
+  static const canceled = TabSummaryStatusKnown(TabSummaryStatusValue.canceled);
+  factory TabSummaryStatus.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "TabSummaryStatus");
+    }
+    for (final value in TabSummaryStatusValue.values) {
+      if (value.value == json) return TabSummaryStatusKnown(value);
+    }
+    return TabSummaryStatusUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabSummaryStatusKnown extends TabSummaryStatus
+    with _$TabSummaryStatusKnown {
+  const TabSummaryStatusKnown(this.value);
+  final TabSummaryStatusValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class TabSummaryStatusUnknown extends TabSummaryStatus
+    with _$TabSummaryStatusUnknown {
+  const TabSummaryStatusUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

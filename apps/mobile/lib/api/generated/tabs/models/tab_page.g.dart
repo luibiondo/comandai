@@ -9,7 +9,6 @@ part of 'tab_page.dart';
 TabPage _$TabPageFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['items', 'nextCursor'],
     requiredKeys: const ['items', 'nextCursor'],
     disallowNullValues: const ['items'],
   );
@@ -18,6 +17,9 @@ TabPage _$TabPageFromJson(Map<String, dynamic> json) {
         .map((e) => TabSummary.fromJson(e as Map<String, dynamic>))
         .toList(),
     nextCursor: json['nextCursor'] as String?,
+    additionalProperties: TabPage._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabPage._readExtras(TabPage._extras(json, 'additionalProperties')),
   );
 }
 

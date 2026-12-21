@@ -9,12 +9,6 @@ part of 'token_response.dart';
 TokenResponse _$TokenResponseFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'accessToken',
-      'refreshToken',
-      'tokenType',
-      'expiresIn',
-    ],
     requiredKeys: const [
       'accessToken',
       'refreshToken',
@@ -33,6 +27,12 @@ TokenResponse _$TokenResponseFromJson(Map<String, dynamic> json) {
     refreshToken: json['refreshToken'] as String,
     tokenType: TokenResponse._read_tokenType(json['tokenType']),
     expiresIn: TokenResponse._read_expiresIn(json['expiresIn']),
+    additionalProperties:
+        TokenResponse._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TokenResponse._readExtras(
+            TokenResponse._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

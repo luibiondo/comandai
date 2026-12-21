@@ -27,20 +27,20 @@ $SalesReportEmployeeCopyWith<SalesReportEmployee> get copyWith => _$SalesReportE
 @override
 bool operator ==(Object other) {
   final _this = this as SalesReportEmployee;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportEmployee&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.itemQuantity, _this.itemQuantity) || other.itemQuantity == _this.itemQuantity)&&(identical(other.itemsTotalCents, _this.itemsTotalCents) || other.itemsTotalCents == _this.itemsTotalCents)&&(identical(other.tabsClosed, _this.tabsClosed) || other.tabsClosed == _this.tabsClosed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SalesReportEmployee&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.itemQuantity, _this.itemQuantity) || other.itemQuantity == _this.itemQuantity)&&(identical(other.itemsTotalCents, _this.itemsTotalCents) || other.itemsTotalCents == _this.itemsTotalCents)&&(identical(other.tabsClosed, _this.tabsClosed) || other.tabsClosed == _this.tabsClosed)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SalesReportEmployee;
-  return Object.hash(runtimeType,_this.user,_this.itemQuantity,_this.itemsTotalCents,_this.tabsClosed);
+  return Object.hash(runtimeType,_this.user,_this.itemQuantity,_this.itemsTotalCents,_this.tabsClosed,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as SalesReportEmployee;
-  return 'SalesReportEmployee(user: ${_this.user}, itemQuantity: ${_this.itemQuantity}, itemsTotalCents: ${_this.itemsTotalCents}, tabsClosed: ${_this.tabsClosed})';
+  return 'SalesReportEmployee(user: ${_this.user}, itemQuantity: ${_this.itemQuantity}, itemsTotalCents: ${_this.itemsTotalCents}, tabsClosed: ${_this.tabsClosed}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $SalesReportEmployeeCopyWith<$Res>  {
   factory $SalesReportEmployeeCopyWith(SalesReportEmployee value, $Res Function(SalesReportEmployee) _then) = _$SalesReportEmployeeCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) UserRef user,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_itemQuantity, toJson: SalesReportEmployee._write_itemQuantity) int itemQuantity,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_itemsTotalCents, toJson: SalesReportEmployee._write_itemsTotalCents) int itemsTotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_tabsClosed, toJson: SalesReportEmployee._write_tabsClosed) int tabsClosed
+@JsonKey(required: true, disallowNullValue: true) UserRef user,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_itemQuantity, toJson: SalesReportEmployee._write_itemQuantity) int itemQuantity,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_itemsTotalCents, toJson: SalesReportEmployee._write_itemsTotalCents) int itemsTotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: SalesReportEmployee._read_tabsClosed, toJson: SalesReportEmployee._write_tabsClosed) int tabsClosed,@JsonKey(readValue: SalesReportEmployee._extras, fromJson: SalesReportEmployee._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,13 +68,14 @@ class _$SalesReportEmployeeCopyWithImpl<$Res>
 
 /// Create a copy of SalesReportEmployee
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? itemQuantity = null,Object? itemsTotalCents = null,Object? tabsClosed = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? itemQuantity = null,Object? itemsTotalCents = null,Object? tabsClosed = null,Object? additionalProperties = null,}) {
   return _then(SalesReportEmployee(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as UserRef,itemQuantity: null == itemQuantity ? _self.itemQuantity : itemQuantity // ignore: cast_nullable_to_non_nullable
 as int,itemsTotalCents: null == itemsTotalCents ? _self.itemsTotalCents : itemsTotalCents // ignore: cast_nullable_to_non_nullable
 as int,tabsClosed: null == tabsClosed ? _self.tabsClosed : tabsClosed // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 /// Create a copy of SalesReportEmployee

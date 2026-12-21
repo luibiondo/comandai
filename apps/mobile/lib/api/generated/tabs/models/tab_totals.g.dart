@@ -9,7 +9,6 @@ part of 'tab_totals.dart';
 TabTotals _$TabTotalsFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['subtotalCents', 'serviceFeeCents', 'totalCents'],
     requiredKeys: const ['subtotalCents', 'serviceFeeCents', 'totalCents'],
     disallowNullValues: const [
       'subtotalCents',
@@ -21,6 +20,12 @@ TabTotals _$TabTotalsFromJson(Map<String, dynamic> json) {
     subtotalCents: TabTotals._read_subtotalCents(json['subtotalCents']),
     serviceFeeCents: TabTotals._read_serviceFeeCents(json['serviceFeeCents']),
     totalCents: TabTotals._read_totalCents(json['totalCents']),
+    additionalProperties:
+        TabTotals._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabTotals._readExtras(
+            TabTotals._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

@@ -9,16 +9,6 @@ part of 'product.dart';
 Product _$ProductFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'categoryId',
-      'name',
-      'description',
-      'priceCents',
-      'isActive',
-      'createdAt',
-      'updatedAt',
-    ],
     requiredKeys: const [
       'id',
       'categoryId',
@@ -47,6 +37,9 @@ Product _$ProductFromJson(Map<String, dynamic> json) {
     isActive: json['isActive'] as bool,
     createdAt: Product._read_createdAt(json['createdAt']),
     updatedAt: Product._read_updatedAt(json['updatedAt']),
+    additionalProperties: Product._extras(json, 'additionalProperties') == null
+        ? const {}
+        : Product._readExtras(Product._extras(json, 'additionalProperties')),
   );
 }
 

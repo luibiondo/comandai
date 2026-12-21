@@ -9,13 +9,6 @@ part of 'sales_report_totals.dart';
 SalesReportTotals _$SalesReportTotalsFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'tabCount',
-      'subtotalCents',
-      'serviceFeeCents',
-      'totalCents',
-      'averageTicketCents',
-    ],
     requiredKeys: const [
       'tabCount',
       'subtotalCents',
@@ -41,6 +34,12 @@ SalesReportTotals _$SalesReportTotalsFromJson(Map<String, dynamic> json) {
     averageTicketCents: SalesReportTotals._read_averageTicketCents(
       json['averageTicketCents'],
     ),
+    additionalProperties:
+        SalesReportTotals._extras(json, 'additionalProperties') == null
+        ? const {}
+        : SalesReportTotals._readExtras(
+            SalesReportTotals._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

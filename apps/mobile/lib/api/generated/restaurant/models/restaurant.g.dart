@@ -9,13 +9,6 @@ part of 'restaurant.dart';
 Restaurant _$RestaurantFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'name',
-      'serviceFeePercent',
-      'timezone',
-      'dayCutoffHour',
-    ],
     requiredKeys: const [
       'id',
       'name',
@@ -39,6 +32,12 @@ Restaurant _$RestaurantFromJson(Map<String, dynamic> json) {
     ),
     timezone: json['timezone'] as String,
     dayCutoffHour: Restaurant._read_dayCutoffHour(json['dayCutoffHour']),
+    additionalProperties:
+        Restaurant._extras(json, 'additionalProperties') == null
+        ? const {}
+        : Restaurant._readExtras(
+            Restaurant._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

@@ -27,20 +27,20 @@ $CatalogCategoryCopyWith<CatalogCategory> get copyWith => _$CatalogCategoryCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as CatalogCategory;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogCategory&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CatalogCategory&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CatalogCategory;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.sortOrder);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.sortOrder,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as CatalogCategory;
-  return 'CatalogCategory(id: ${_this.id}, name: ${_this.name}, sortOrder: ${_this.sortOrder})';
+  return 'CatalogCategory(id: ${_this.id}, name: ${_this.name}, sortOrder: ${_this.sortOrder}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CatalogCategoryCopyWith<$Res>  {
   factory $CatalogCategoryCopyWith(CatalogCategory value, $Res Function(CatalogCategory) _then) = _$CatalogCategoryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: CatalogCategory._read_sortOrder, toJson: CatalogCategory._write_sortOrder) int sortOrder
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: CatalogCategory._read_sortOrder, toJson: CatalogCategory._write_sortOrder) int sortOrder,@JsonKey(readValue: CatalogCategory._extras, fromJson: CatalogCategory._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,13 @@ class _$CatalogCategoryCopyWithImpl<$Res>
 
 /// Create a copy of CatalogCategory
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? sortOrder = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? sortOrder = null,Object? additionalProperties = null,}) {
   return _then(CatalogCategory(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

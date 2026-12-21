@@ -9,24 +9,6 @@ part of 'tab_detail.dart';
 TabDetail _$TabDetailFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'id',
-      'number',
-      'status',
-      'diningTable',
-      'customerName',
-      'openedAt',
-      'openedBy',
-      'closedAt',
-      'activeItemCount',
-      'totals',
-      'items',
-      'closedBy',
-      'cancelReason',
-      'reopenedAt',
-      'reopenedBy',
-      'reopenReason',
-    ],
     requiredKeys: const [
       'id',
       'number',
@@ -80,6 +62,12 @@ TabDetail _$TabDetailFromJson(Map<String, dynamic> json) {
     reopenedAt: TabDetail._read_reopenedAt(json['reopenedAt']),
     reopenedBy: UserRef.fromJson(json['reopenedBy'] as Map<String, dynamic>),
     reopenReason: json['reopenReason'] as String?,
+    additionalProperties:
+        TabDetail._extras(json, 'additionalProperties') == null
+        ? const {}
+        : TabDetail._readExtras(
+            TabDetail._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

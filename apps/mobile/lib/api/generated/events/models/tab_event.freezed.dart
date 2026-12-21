@@ -27,20 +27,20 @@ $TabEventCopyWith<TabEvent> get copyWith => _$TabEventCopyWithImpl<TabEvent>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as TabEvent;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabEvent&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.tabId, _this.tabId) || other.tabId == _this.tabId)&&(identical(other.at, _this.at) || other.at == _this.at));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabEvent&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.tabId, _this.tabId) || other.tabId == _this.tabId)&&(identical(other.at, _this.at) || other.at == _this.at)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TabEvent;
-  return Object.hash(runtimeType,_this.type,_this.tabId,_this.at);
+  return Object.hash(runtimeType,_this.type,_this.tabId,_this.at,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TabEvent;
-  return 'TabEvent(type: ${_this.type}, tabId: ${_this.tabId}, at: ${_this.at})';
+  return 'TabEvent(type: ${_this.type}, tabId: ${_this.tabId}, at: ${_this.at}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TabEventCopyWith<$Res>  {
   factory $TabEventCopyWith(TabEvent value, $Res Function(TabEvent) _then) = _$TabEventCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true, fromJson: TabEvent._read_type, toJson: TabEvent._write_type) TabEventType type,@JsonKey(required: true, disallowNullValue: true) String tabId,@JsonKey(required: true, disallowNullValue: true, fromJson: TabEvent._read_at, toJson: TabEvent._write_at) DateTime at
+@JsonKey(required: true, disallowNullValue: true, fromJson: TabEvent._read_type, toJson: TabEvent._write_type) TabEventType type,@JsonKey(required: true, disallowNullValue: true) String tabId,@JsonKey(required: true, disallowNullValue: true, fromJson: TabEvent._read_at, toJson: TabEvent._write_at) DateTime at,@JsonKey(readValue: TabEvent._extras, fromJson: TabEvent._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,13 @@ class _$TabEventCopyWithImpl<$Res>
 
 /// Create a copy of TabEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? tabId = null,Object? at = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? tabId = null,Object? at = null,Object? additionalProperties = null,}) {
   return _then(TabEvent(
 type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as TabEventType,tabId: null == tabId ? _self.tabId : tabId // ignore: cast_nullable_to_non_nullable
 as String,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

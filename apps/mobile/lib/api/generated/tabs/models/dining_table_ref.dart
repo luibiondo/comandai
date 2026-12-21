@@ -9,7 +9,7 @@ part 'dining_table_ref.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const DiningTableRef({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -21,13 +21,32 @@ class const DiningTableRef({
     toJson: DiningTableRef._write_number,
   )
   required final int number,
+
+  @JsonKey(
+    readValue: DiningTableRef._extras,
+    fromJson: DiningTableRef._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$DiningTableRef {
+  static const _knownKeys = <String>{"id", "number"};
+
   factory DiningTableRef.fromJson(Map<String, Object?> json) =>
       _$DiningTableRefFromJson(json);
 
   static int _read_number(Object? value) => _readJsonInteger(value);
   static Object? _write_number(int value) => value;
-  Map<String, Object?> toJson() => _$DiningTableRefToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$DiningTableRefToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

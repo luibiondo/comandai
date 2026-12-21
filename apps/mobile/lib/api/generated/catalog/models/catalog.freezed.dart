@@ -27,20 +27,20 @@ $CatalogCopyWith<Catalog> get copyWith => _$CatalogCopyWithImpl<Catalog>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Catalog;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Catalog&&const DeepCollectionEquality().equals(other.categories, _this.categories)&&const DeepCollectionEquality().equals(other.products, _this.products));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Catalog&&const DeepCollectionEquality().equals(other.categories, _this.categories)&&const DeepCollectionEquality().equals(other.products, _this.products)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Catalog;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.categories),const DeepCollectionEquality().hash(_this.products));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.categories),const DeepCollectionEquality().hash(_this.products),const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as Catalog;
-  return 'Catalog(categories: ${_this.categories}, products: ${_this.products})';
+  return 'Catalog(categories: ${_this.categories}, products: ${_this.products}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CatalogCopyWith<$Res>  {
   factory $CatalogCopyWith(Catalog value, $Res Function(Catalog) _then) = _$CatalogCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) List<CatalogCategory> categories,@JsonKey(required: true, disallowNullValue: true) List<CatalogProduct> products
+@JsonKey(required: true, disallowNullValue: true) List<CatalogCategory> categories,@JsonKey(required: true, disallowNullValue: true) List<CatalogProduct> products,@JsonKey(readValue: Catalog._extras, fromJson: Catalog._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,11 +68,12 @@ class _$CatalogCopyWithImpl<$Res>
 
 /// Create a copy of Catalog
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? categories = null,Object? products = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? categories = null,Object? products = null,Object? additionalProperties = null,}) {
   return _then(Catalog(
 categories: null == categories ? _self.categories : categories // ignore: cast_nullable_to_non_nullable
 as List<CatalogCategory>,products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
-as List<CatalogProduct>,
+as List<CatalogProduct>,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

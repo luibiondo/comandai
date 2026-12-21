@@ -2565,8 +2565,7 @@
           "tokenType",
           "expiresIn",
           "user"
-        ],
-        "additionalProperties": false
+        ]
       },
       "AuthUser": {
         "type": "object",
@@ -2603,8 +2602,7 @@
           "name",
           "email",
           "role"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ErrorResponse": {
         "type": "object",
@@ -2671,8 +2669,7 @@
           "statusCode",
           "message",
           "error"
-        ],
-        "additionalProperties": false
+        ]
       },
       "SignupRequest": {
         "type": "object",
@@ -2746,8 +2743,7 @@
           "refreshToken",
           "tokenType",
           "expiresIn"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ChangeOwnPasswordRequest": {
         "type": "object",
@@ -2813,8 +2809,7 @@
           "role",
           "isActive",
           "createdAt"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateUserRequest": {
         "type": "object",
@@ -2919,8 +2914,7 @@
           "serviceFeePercent",
           "timezone",
           "dayCutoffHour"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateRestaurantRequest": {
         "type": "object",
@@ -2965,8 +2959,7 @@
         "required": [
           "categories",
           "products"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CatalogCategory": {
         "type": "object",
@@ -2989,8 +2982,7 @@
           "id",
           "name",
           "sortOrder"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CatalogProduct": {
         "type": "object",
@@ -3025,8 +3017,7 @@
           "name",
           "description",
           "priceCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "Category": {
         "type": "object",
@@ -3056,8 +3047,7 @@
           "name",
           "sortOrder",
           "productCount"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateCategoryRequest": {
         "type": "object",
@@ -3144,8 +3134,7 @@
           "isActive",
           "createdAt",
           "updatedAt"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateProductRequest": {
         "type": "object",
@@ -3250,8 +3239,7 @@
           "openTabCount",
           "openSince",
           "openSubtotalCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateDiningTableRequest": {
         "type": "object",
@@ -3417,8 +3405,7 @@
           "reopenedAt",
           "reopenedBy",
           "reopenReason"
-        ],
-        "additionalProperties": false
+        ]
       },
       "DiningTableRef": {
         "type": "object",
@@ -3437,8 +3424,7 @@
         "required": [
           "id",
           "number"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UserRef": {
         "type": "object",
@@ -3455,8 +3441,7 @@
         "required": [
           "id",
           "name"
-        ],
-        "additionalProperties": false
+        ]
       },
       "TabTotals": {
         "type": "object",
@@ -3481,8 +3466,7 @@
           "subtotalCents",
           "serviceFeeCents",
           "totalCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "TabItem": {
         "type": "object",
@@ -3559,8 +3543,7 @@
           "canceledAt",
           "canceledBy",
           "cancelReason"
-        ],
-        "additionalProperties": false
+        ]
       },
       "TabPage": {
         "type": "object",
@@ -3581,8 +3564,7 @@
         "required": [
           "items",
           "nextCursor"
-        ],
-        "additionalProperties": false
+        ]
       },
       "TabSummary": {
         "type": "object",
@@ -3651,8 +3633,7 @@
           "closedAt",
           "activeItemCount",
           "totals"
-        ],
-        "additionalProperties": false
+        ]
       },
       "UpdateTabRequest": {
         "type": "object",
@@ -3794,7 +3775,6 @@
           "tabId",
           "at"
         ],
-        "additionalProperties": false,
         "description": "Aviso de que a comanda mudou. Só leva o id: o cliente busca o detalhe em `GET /tabs/:id`."
       },
       "SalesReport": {
@@ -3854,8 +3834,7 @@
           "byDay",
           "byProduct",
           "byEmployee"
-        ],
-        "additionalProperties": false
+        ]
       },
       "SalesReportTotals": {
         "type": "object",
@@ -3897,8 +3876,7 @@
           "serviceFeeCents",
           "totalCents",
           "averageTicketCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "SalesReportDay": {
         "type": "object",
@@ -3939,8 +3917,7 @@
           "subtotalCents",
           "serviceFeeCents",
           "totalCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "SalesReportProduct": {
         "type": "object",
@@ -3972,8 +3949,7 @@
           "productName",
           "quantity",
           "totalCents"
-        ],
-        "additionalProperties": false
+        ]
       },
       "SalesReportEmployee": {
         "type": "object",
@@ -4005,8 +3981,7 @@
           "itemQuantity",
           "itemsTotalCents",
           "tabsClosed"
-        ],
-        "additionalProperties": false
+        ]
       }
     }
   }

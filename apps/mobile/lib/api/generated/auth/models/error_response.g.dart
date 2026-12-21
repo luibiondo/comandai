@@ -9,7 +9,6 @@ part of 'error_response.dart';
 ErrorResponse _$ErrorResponseFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['statusCode', 'code', 'message', 'error', 'productIds'],
     requiredKeys: const ['statusCode', 'message', 'error'],
     disallowNullValues: const ['statusCode', 'code', 'error', 'productIds'],
   );
@@ -21,6 +20,12 @@ ErrorResponse _$ErrorResponseFromJson(Map<String, dynamic> json) {
     productIds: (json['productIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
+    additionalProperties:
+        ErrorResponse._extras(json, 'additionalProperties') == null
+        ? const {}
+        : ErrorResponse._readExtras(
+            ErrorResponse._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

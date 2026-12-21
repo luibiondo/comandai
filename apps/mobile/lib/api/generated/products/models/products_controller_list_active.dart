@@ -2,20 +2,52 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'products_controller_list_active.g.dart';
+part 'products_controller_list_active.freezed.dart';
 
-/// Ausente: todos os produtos. `true`/`false`: filtra por ativo.
-@JsonEnum(alwaysCreate: true, valueField: 'value')
-enum ProductsControllerListActive {
+enum ProductsControllerListActiveValue {
   true2("true"),
   false2("false");
 
-  const ProductsControllerListActive(this.value);
-
-  factory ProductsControllerListActive.fromJson(Object? json) =>
-      $enumDecode(_$ProductsControllerListActiveEnumMap, json);
-
+  const ProductsControllerListActiveValue(this.value);
   final String value;
+}
 
-  String toJson() => _$ProductsControllerListActiveEnumMap[this]!;
+sealed class ProductsControllerListActive {
+  const ProductsControllerListActive();
+  static const true2 = ProductsControllerListActiveKnown(
+    ProductsControllerListActiveValue.true2,
+  );
+  static const false2 = ProductsControllerListActiveKnown(
+    ProductsControllerListActiveValue.false2,
+  );
+  factory ProductsControllerListActive.fromJson(Object? json) {
+    if (!(json is String)) {
+      throw ArgumentError.value(json, "ProductsControllerListActive");
+    }
+    for (final value in ProductsControllerListActiveValue.values) {
+      if (value.value == json) return ProductsControllerListActiveKnown(value);
+    }
+    return ProductsControllerListActiveUnknown(json);
+  }
+  String toJson();
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class ProductsControllerListActiveKnown
+    extends ProductsControllerListActive
+    with _$ProductsControllerListActiveKnown {
+  const ProductsControllerListActiveKnown(this.value);
+  final ProductsControllerListActiveValue value;
+  @override
+  String toJson() => value.value;
+}
+
+@Freezed(fromJson: false, toJson: false)
+final class ProductsControllerListActiveUnknown
+    extends ProductsControllerListActive
+    with _$ProductsControllerListActiveUnknown {
+  const ProductsControllerListActiveUnknown(this.rawValue);
+  final String rawValue;
+  @override
+  String toJson() => rawValue;
 }

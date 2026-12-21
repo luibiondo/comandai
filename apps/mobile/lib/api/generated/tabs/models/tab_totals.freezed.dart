@@ -27,20 +27,20 @@ $TabTotalsCopyWith<TabTotals> get copyWith => _$TabTotalsCopyWithImpl<TabTotals>
 @override
 bool operator ==(Object other) {
   final _this = this as TabTotals;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabTotals&&(identical(other.subtotalCents, _this.subtotalCents) || other.subtotalCents == _this.subtotalCents)&&(identical(other.serviceFeeCents, _this.serviceFeeCents) || other.serviceFeeCents == _this.serviceFeeCents)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TabTotals&&(identical(other.subtotalCents, _this.subtotalCents) || other.subtotalCents == _this.subtotalCents)&&(identical(other.serviceFeeCents, _this.serviceFeeCents) || other.serviceFeeCents == _this.serviceFeeCents)&&(identical(other.totalCents, _this.totalCents) || other.totalCents == _this.totalCents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TabTotals;
-  return Object.hash(runtimeType,_this.subtotalCents,_this.serviceFeeCents,_this.totalCents);
+  return Object.hash(runtimeType,_this.subtotalCents,_this.serviceFeeCents,_this.totalCents,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as TabTotals;
-  return 'TabTotals(subtotalCents: ${_this.subtotalCents}, serviceFeeCents: ${_this.serviceFeeCents}, totalCents: ${_this.totalCents})';
+  return 'TabTotals(subtotalCents: ${_this.subtotalCents}, serviceFeeCents: ${_this.serviceFeeCents}, totalCents: ${_this.totalCents}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $TabTotalsCopyWith<$Res>  {
   factory $TabTotalsCopyWith(TabTotals value, $Res Function(TabTotals) _then) = _$TabTotalsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_subtotalCents, toJson: TabTotals._write_subtotalCents) int subtotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_serviceFeeCents, toJson: TabTotals._write_serviceFeeCents) int serviceFeeCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_totalCents, toJson: TabTotals._write_totalCents) int totalCents
+@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_subtotalCents, toJson: TabTotals._write_subtotalCents) int subtotalCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_serviceFeeCents, toJson: TabTotals._write_serviceFeeCents) int serviceFeeCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabTotals._read_totalCents, toJson: TabTotals._write_totalCents) int totalCents,@JsonKey(readValue: TabTotals._extras, fromJson: TabTotals._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,13 @@ class _$TabTotalsCopyWithImpl<$Res>
 
 /// Create a copy of TabTotals
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? subtotalCents = null,Object? serviceFeeCents = null,Object? totalCents = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? subtotalCents = null,Object? serviceFeeCents = null,Object? totalCents = null,Object? additionalProperties = null,}) {
   return _then(TabTotals(
 subtotalCents: null == subtotalCents ? _self.subtotalCents : subtotalCents // ignore: cast_nullable_to_non_nullable
 as int,serviceFeeCents: null == serviceFeeCents ? _self.serviceFeeCents : serviceFeeCents // ignore: cast_nullable_to_non_nullable
 as int,totalCents: null == totalCents ? _self.totalCents : totalCents // ignore: cast_nullable_to_non_nullable
-as int,
+as int,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 

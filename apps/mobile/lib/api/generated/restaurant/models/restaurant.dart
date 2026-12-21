@@ -9,7 +9,7 @@ part 'restaurant.g.dart';
 @JsonSerializable(
   explicitToJson: true,
   includeIfNull: true,
-  disallowUnrecognizedKeys: true,
+  disallowUnrecognizedKeys: false,
 )
 class const Restaurant({
   @JsonKey(required: true, disallowNullValue: true) required final String id,
@@ -36,7 +36,22 @@ class const Restaurant({
     toJson: Restaurant._write_dayCutoffHour,
   )
   required final int dayCutoffHour,
+
+  @JsonKey(
+    readValue: Restaurant._extras,
+    fromJson: Restaurant._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
 }) with _$Restaurant {
+  static const _knownKeys = <String>{
+    "id",
+    "name",
+    "serviceFeePercent",
+    "timezone",
+    "dayCutoffHour",
+  };
+
   factory Restaurant.fromJson(Map<String, Object?> json) =>
       _$RestaurantFromJson(json);
 
@@ -44,7 +59,17 @@ class const Restaurant({
   static Object? _write_serviceFeePercent(int value) => value;
   static int _read_dayCutoffHour(Object? value) => _readJsonInteger(value);
   static Object? _write_dayCutoffHour(int value) => value;
-  Map<String, Object?> toJson() => _$RestaurantToJson(this);
+  static Object? _extras(Map<Object?, Object?> map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    for (final entry in additionalProperties.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    ..._$RestaurantToJson(this),
+  };
 }
 
 int _readJsonInteger(Object? value) {

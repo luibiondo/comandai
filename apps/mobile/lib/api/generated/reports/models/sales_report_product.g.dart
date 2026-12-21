@@ -9,7 +9,6 @@ part of 'sales_report_product.dart';
 SalesReportProduct _$SalesReportProductFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['productId', 'productName', 'quantity', 'totalCents'],
     requiredKeys: const ['productId', 'productName', 'quantity', 'totalCents'],
     disallowNullValues: const [
       'productId',
@@ -23,6 +22,12 @@ SalesReportProduct _$SalesReportProductFromJson(Map<String, dynamic> json) {
     productName: json['productName'] as String,
     quantity: SalesReportProduct._read_quantity(json['quantity']),
     totalCents: SalesReportProduct._read_totalCents(json['totalCents']),
+    additionalProperties:
+        SalesReportProduct._extras(json, 'additionalProperties') == null
+        ? const {}
+        : SalesReportProduct._readExtras(
+            SalesReportProduct._extras(json, 'additionalProperties'),
+          ),
   );
 }
 

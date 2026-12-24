@@ -375,6 +375,57 @@ void main() {
       expect(find.text('Tentar de novo'), findsOneWidget);
     });
 
+    testWidgets(
+      '500 na primeira tentativa trava (pode ter gravado) e o reenvio manda '
+      'o mesmo JSON',
+      (tester) async {
+        tabs.beforeReply = (n) async {
+          if (n == 1) throw const ApiError(500, ApiErrorCode.unknown, 'x', []);
+        };
+        await pumpApp(tester);
+        await tapProduct(tester, pudim);
+        await send(tester);
+        expect(container(tester).read(cartProvider(tabs.id)).locked, isTrue);
+        expect(find.text('Tentar de novo'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('line-plus-$pudim')));
+        await tester.pumpAndSettle();
+        expect(quantityOf(tester, pudim), 1);
+
+        await send(tester);
+        expect(tabs.calls, hasLength(2));
+        expect(
+          tabs.calls[1].map((i) => i.toJson()),
+          tabs.calls[0].map((i) => i.toJson()),
+        );
+        expect(find.text('Comanda nº 1'), findsOneWidget);
+      },
+    );
+
+    testWidgets('resposta ilegível na primeira tentativa (status 0) trava', (
+      tester,
+    ) async {
+      tabs.beforeReply = (n) async {
+        if (n == 1) throw const ApiError(0, ApiErrorCode.unknown, '', []);
+      };
+      await pumpApp(tester);
+      await tapProduct(tester, pudim);
+      await send(tester);
+      expect(container(tester).read(cartProvider(tabs.id)).locked, isTrue);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+    });
+
+    testWidgets('recusa de negócio na primeira tentativa não trava', (
+      tester,
+    ) async {
+      tabs.beforeApply = (_) async =>
+          throw const ApiError(409, ApiErrorCode.idConflict, 'x', []);
+      await pumpApp(tester);
+      await tapProduct(tester, pudim);
+      await send(tester);
+      expect(container(tester).read(cartProvider(tabs.id)).locked, isFalse);
+      expect(find.text('Enviar pedido'), findsOneWidget);
+    });
+
     testWidgets('não dá para sair da tela durante o envio', (tester) async {
       final reply = Completer<void>();
       tabs.beforeReply = (_) => reply.future;

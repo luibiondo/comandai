@@ -113,4 +113,22 @@ void main() {
     ));
     expect(f, isA<UnauthenticatedFailure>());
   });
+
+  test('isBusinessRejection: só 4xx com code conhecido, menos 429', () {
+    expect(
+      isBusinessRejection(const ApiError(409, ApiErrorCode.tabNotOpen, '', [])),
+      isTrue,
+    );
+    for (final f in <ApiFailure>[
+      const NetworkFailure(),
+      const UnauthenticatedFailure(),
+      const ApiError(429, ApiErrorCode.tooManyRequests, '', []),
+      const ApiError(400, ApiErrorCode.unknown, '', []),
+      const ApiError(500, ApiErrorCode.unknown, '', []),
+      const ApiError(502, ApiErrorCode.tabNotOpen, '', []),
+      const ApiError(0, ApiErrorCode.unknown, '', []),
+    ]) {
+      expect(isBusinessRejection(f), isFalse, reason: '$f');
+    }
+  });
 }

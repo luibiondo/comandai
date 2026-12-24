@@ -64,14 +64,17 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
       setState(() => _busy = false);
       router.pop();
     } on ApiFailure catch (e) {
-      // Sem resposta, o lote pode ter sido gravado: trava. Uma recusa de
-      // negócio prova que nenhuma tentativa dele foi gravada (a API tira os
-      // reenvios antes de validar), então destrava. Um erro passageiro (500,
-      // 429, sessão) depois de uma queda não prova nada: continua travado.
-      if (e is NetworkFailure || (sent.locked && !_rejectsBatch(e))) {
-        notifier.lock();
-      } else {
+      // Só uma recusa de negócio (code conhecido) prova que nenhuma tentativa
+      // do lote foi gravada (a API tira os reenvios antes de validar): aí
+      // destrava. Qualquer outra falha (sem rede, sessão, 429, 5xx, resposta
+      // ilegível) pode ter vindo depois de gravar, já na primeira tentativa:
+      // trava, para o reenvio mandar o mesmo lote. Se o garçom editasse,
+      // o reenvio com os mesmos ids devolveria os valores antigos (D6) e a
+      // edição se perderia sem aviso.
+      if (isBusinessRejection(e)) {
         notifier.unlock();
+      } else {
+        notifier.lock();
       }
       final code = e is ApiError ? e.code : null;
       if (code == ApiErrorCode.productUnavailable) {
@@ -94,11 +97,6 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
       });
     }
   }
-
-  static bool _rejectsBatch(ApiFailure e) =>
-      e is ApiError &&
-      e.code != ApiErrorCode.unknown &&
-      e.code != ApiErrorCode.tooManyRequests;
 
   Future<void> _discard() async {
     final container = ProviderScope.containerOf(context, listen: false);

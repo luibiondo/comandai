@@ -77,3 +77,14 @@ ApiError _fromResponse(int status, Object? data) {
     ids is List ? ids.map((e) => e.toString()).toList() : const [],
   );
 }
+
+/// `true` se [e] é uma recusa de negócio (4xx com `code` conhecido, menos
+/// 429): prova que a escrita não foi gravada. Qualquer outra falha (sem rede,
+/// sessão, 429, 5xx, resposta ilegível) é ambígua: a escrita pode ter sido
+/// gravada antes de a resposta se perder, então o reenvio precisa ser igual.
+bool isBusinessRejection(ApiFailure e) =>
+    e is ApiError &&
+    e.status >= 400 &&
+    e.status < 500 &&
+    e.code != ApiErrorCode.unknown &&
+    e.code != ApiErrorCode.tooManyRequests;

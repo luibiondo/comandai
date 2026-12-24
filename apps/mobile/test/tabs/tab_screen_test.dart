@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comandai_mobile/api/generated/exports.dart';
 import 'package:comandai_mobile/core/api_error.dart';
 import 'package:comandai_mobile/core/money.dart';
@@ -173,5 +175,34 @@ void main() {
     );
     expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
     expect(find.text('Tentar de novo'), findsOneWidget);
+  });
+
+  testWidgets('durante o PATCH a folha não fecha; a comanda atualiza no fim', (
+    tester,
+  ) async {
+    final pending = Completer<TabDetail>();
+    final updated = TabDetail.fromJson({
+      ...fixtureJson('tab_open_with_items'),
+      'customerName': 'Ana',
+    });
+    when(() => tabs.update(any(), any())).thenAnswer((_) => pending.future);
+    await pumpTab(tester);
+    await tester.tap(find.byTooltip('Editar mesa e nome'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('edit-tab-name')), 'Ana');
+    await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await tester.pump();
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('edit-tab-name')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('edit-tab-name')), findsOneWidget);
+
+    pending.complete(updated);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('edit-tab-name')), findsNothing);
+    expect(find.textContaining('Ana'), findsOneWidget);
   });
 }

@@ -26,6 +26,7 @@ Future<void> showOpenTabSheet(BuildContext context, {String? diningTableId}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    enableDrag: false, // não dá para dispensar no meio do envio
     useSafeArea: true,
     builder: (_) => OpenTabSheet(diningTableId: diningTableId),
   );
@@ -63,6 +64,7 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
     if (_busy || !_form.currentState!.validate()) return;
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final name = _name.text.trim();
     final request = OpenTabRequest(
       number: int.tryParse(_number.text.trim()),
@@ -74,11 +76,11 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
       _error = null;
     });
     try {
-      final tab = await ref
+      final tab = await container
           .read(tabsRepositoryProvider)
           .open(request, id: _intent.id);
-      ref.invalidate(openTabsProvider);
-      ref.invalidate(diningTablesProvider);
+      container.invalidate(openTabsProvider);
+      container.invalidate(diningTablesProvider);
       if (!mounted) return;
       navigator.pop();
       router.push(Routes.tab(tab.id));
@@ -101,87 +103,92 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
   @override
   Widget build(BuildContext context) {
     final tables = ref.watch(diningTablesProvider);
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Abrir comanda',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('open-tab-number'),
-                controller: _number,
-                focusNode: _numberFocus,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Número (opcional)',
-                  helperText: 'Em branco usa o menor número livre.',
-                ),
-                validator: (v) {
-                  final text = v?.trim() ?? '';
-                  if (text.isEmpty) return null;
-                  final n = int.tryParse(text);
-                  return n == null || n < 1
-                      ? 'Informe um número maior que zero.'
-                      : null;
-                },
-              ),
-              const SizedBox(height: 8),
-              switch (tables) {
-                AsyncValue(:final value?) => TablePicker(
-                  key: const Key('open-tab-table'),
-                  tables: value,
-                  value: _tableId,
-                  onChanged: (v) => setState(() => _tableId = v),
-                ),
-                AsyncValue(:final error?) when !tables.isLoading => Text(
-                  messageFor(toApiFailure(error)),
-                ),
-                _ => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: LinearProgressIndicator(),
-                ),
-              },
-              const SizedBox(height: 8),
-              TextFormField(
-                key: const Key('open-tab-name'),
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nome do cliente (opcional)',
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
+    return PopScope(
+      canPop: !_busy,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  'Abrir comanda',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('open-tab-number'),
+                  controller: _number,
+                  focusNode: _numberFocus,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Número (opcional)',
+                    helperText: 'Em branco usa o menor número livre.',
+                  ),
+                  validator: (v) {
+                    final text = v?.trim() ?? '';
+                    if (text.isEmpty) return null;
+                    final n = int.tryParse(text);
+                    return n == null || n < 1
+                        ? 'Informe um número maior que zero.'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 8),
+                switch (tables) {
+                  AsyncValue(:final value?) => TablePicker(
+                    key: const Key('open-tab-table'),
+                    tables: value,
+                    value: _tableId,
+                    onChanged: (v) => setState(() => _tableId = v),
+                  ),
+                  AsyncValue(:final error?) when !tables.isLoading => Text(
+                    messageFor(toApiFailure(error)),
+                  ),
+                  _ => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: LinearProgressIndicator(),
+                  ),
+                },
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const Key('open-tab-name'),
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Nome do cliente (opcional)',
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _busy ? null : _submit,
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_retry ? 'Tentar de novo' : 'Abrir comanda'),
                 ),
               ],
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: _busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_retry ? 'Tentar de novo' : 'Abrir comanda'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

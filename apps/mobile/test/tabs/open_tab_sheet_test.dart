@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comandai_mobile/api/generated/exports.dart';
 import 'package:comandai_mobile/core/api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,19 +108,22 @@ void main() {
     await pumpTabApp(tester, tabs: tabs, tables: tables);
     await openSheet(tester);
     await tester.enterText(find.byKey(const Key('open-tab-number')), '7');
+    await tester.enterText(find.byKey(const Key('open-tab-name')), 'Ana');
+    await tester.pump();
+    EditableText numberField() => tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('open-tab-number')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(numberField().focusNode.hasFocus, isFalse);
     await tester.tap(submit());
     await tester.pumpAndSettle();
     expect(
       find.text('Já existe uma comanda aberta com esse número.'),
       findsOneWidget,
     );
-    final field = tester.widget<EditableText>(
-      find.descendant(
-        of: find.byKey(const Key('open-tab-number')),
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(field.focusNode.hasFocus, isTrue);
+    expect(numberField().focusNode.hasFocus, isTrue);
     final c = verify(() => tabs.open(captureAny(), id: any(named: 'id')));
     expect((c.captured.single as OpenTabRequest).number, 7);
   });
@@ -175,4 +180,31 @@ void main() {
             as OpenTabRequest;
     expect(input.diningTableId, tableList[2].id);
   });
+
+  testWidgets(
+    'durante o envio a folha não fecha; depois, as listas recarregam',
+    (tester) async {
+      final pending = Completer<TabDetail>();
+      when(() => tabs.open(any(), id: any(named: 'id')))
+          .thenAnswer((_) => pending.future);
+      await pumpTabApp(tester, tabs: tabs, tables: tables);
+      await openSheet(tester);
+      await tester.tap(submit());
+      await tester.pump();
+
+      await tester.tapAt(const Offset(10, 10)); // barreira
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('open-tab-number')), findsOneWidget);
+      await tester.binding.handlePopRoute(); // botão voltar
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('open-tab-number')), findsOneWidget);
+
+      clearInteractions(tabs);
+      pending.complete(opened);
+      await tester.pumpAndSettle();
+      expect(find.text('Comanda nº 50'), findsOneWidget);
+      verify(() => tabs.get(opened.id)).called(1);
+      verify(() => tables.list()).called(greaterThanOrEqualTo(1));
+    },
+  );
 }

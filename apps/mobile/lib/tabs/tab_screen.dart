@@ -4,17 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/generated/exports.dart';
+import '../auth/session.dart';
 import '../core/error_view.dart';
 import '../core/money.dart';
 import '../floor/restaurant_provider.dart';
 import '../router.dart';
 import 'edit_tab_sheet.dart';
+import 'item_cancel_policy.dart';
+import 'tab_actions.dart';
 import 'tab_provider.dart';
 
 /// Comanda (rota `/tabs/:id`): itens, pré-conta e ações.
 ///
-/// Ações novas (cancelar, fechar) entram na barra inferior de
-/// `_Body`, só quando a comanda está aberta.
+/// Ações (lançar, cancelar, fechar) ficam na barra inferior de `_Body` e
+/// o "Cancelar item" em cada linha, só quando a comanda está aberta.
 class TabScreen extends ConsumerWidget {
   const TabScreen({super.key, required this.tabId});
 
@@ -80,6 +83,9 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isOpen = tab.status == TabDetailStatus.open;
     final percent = ref.watch(restaurantProvider).value?.serviceFeePercent;
+    final session = ref.watch(sessionProvider);
+    final role = session is SignedIn ? session.me.role : AuthUserRole.employee;
+    final now = ref.watch(clockProvider)();
     final name = tab.customerName;
     final header = [
       tab.diningTable == null ? 'Sem mesa' : 'Mesa ${tab.diningTable!.number}',
@@ -102,7 +108,13 @@ class _Body extends ConsumerWidget {
                   padding: EdgeInsets.all(32),
                   child: Center(child: Text('Nenhum item lançado')),
                 ),
-              for (final item in tab.items) _ItemTile(item),
+              for (final item in tab.items)
+                _ItemTile(
+                  item,
+                  onCancel: isOpen && canOfferItemCancel(item, role, now)
+                      ? () => cancelTabItem(context, tab, item)
+                      : null,
+                ),
               const Divider(height: 1),
               _Bill(tab.totals, feeLabel: _feeLabel(isOpen, percent)),
             ],
@@ -111,13 +123,36 @@ class _Body extends ConsumerWidget {
         if (isOpen)
           SafeArea(
             minimum: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: onOrder,
-                icon: const Icon(Icons.add),
-                label: const Text('Lançar itens'),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  onPressed: onOrder,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Lançar itens'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        onPressed: () => cancelTab(context, tab),
+                        child: const Text('Cancelar comanda'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => closeTab(context, tab),
+                        child: const Text('Fechar conta'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
       ],
@@ -132,9 +167,13 @@ class _Body extends ConsumerWidget {
 }
 
 class _ItemTile extends StatelessWidget {
-  const _ItemTile(this.item);
+  const _ItemTile(this.item, {this.onCancel});
 
   final TabItem item;
+
+  /// `null` esconde o botão (comanda não aberta, item cancelado ou fora da
+  /// janela do garçom).
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +199,19 @@ class _ItemTile extends StatelessWidget {
               ],
             )
           : null,
-      trailing: Text(formatCents(item.totalCents), style: strike),
+      trailing: onCancel == null
+          ? Text(formatCents(item.totalCents), style: strike)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(formatCents(item.totalCents)),
+                IconButton(
+                  tooltip: 'Cancelar item',
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: onCancel,
+                ),
+              ],
+            ),
     );
   }
 }

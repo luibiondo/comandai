@@ -98,6 +98,49 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
     await app.close();
   });
 
+  it('componentes aceitam campos novos (sem additionalProperties: false)', () => {
+    const closed: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (Array.isArray(node)) {
+        node.forEach((v, i) => walk(v, `${path}[${i}]`));
+      } else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+          if (k === 'additionalProperties' && v === false) closed.push(path);
+          walk(v, `${path}.${k}`);
+        }
+      }
+    };
+    walk(doc.components.schemas, 'components.schemas');
+    expect(closed).toEqual([]);
+  });
+
+  it('referências anuláveis são anyOf [$ref, enum null] (geram o tipo compartilhado anulável)', () => {
+    const s = doc.components.schemas;
+    const props: [string, string, string][] = [
+      ['TabDetail', 'diningTable', 'DiningTableRef'],
+      ['TabDetail', 'closedBy', 'UserRef'],
+      ['TabDetail', 'reopenedBy', 'UserRef'],
+      ['TabItem', 'canceledBy', 'UserRef'],
+      ['TabSummary', 'diningTable', 'DiningTableRef'],
+    ];
+    for (const [schema, prop, ref] of props) {
+      expect(s[schema].properties[prop], `${schema}.${prop}`).toEqual({
+        anyOf: [{ $ref: `#/components/schemas/${ref}` }, { enum: [null] }],
+      });
+    }
+    const bad: string[] = [];
+    const walk = (n: unknown, path: string): void => {
+      if (Array.isArray(n)) n.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (n && typeof n === 'object') {
+        const r = n as Record<string, unknown>;
+        if (r.nullable === true && (r.allOf || r.anyOf)) bad.push(path);
+        for (const [k, v] of Object.entries(r)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(s, 'components.schemas');
+    expect(bad).toEqual([]);
+  });
+
   it('toda rota da fase 1 está no contrato com bearer', () => {
     for (const [path, method] of routes) {
       const operation = doc.paths[path]?.[method];

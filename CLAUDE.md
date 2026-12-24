@@ -32,16 +32,15 @@ Ideia central: no mesmo ambiente, **anotar pedidos e controlar as comandas**.
 |---|---|---|
 | Backend | TypeScript + **NestJS** + **Prisma** | decidido |
 | Web (admin) | **Next.js** (App Router) + TypeScript | decidido |
-| Mobile (garçom) | **Flutter** | decidido |
+| Mobile (garçom) | **Flutter** + Riverpod + `dio` + client gerado com `swagger_parser` | decidido |
 | Banco | **PostgreSQL 17** | proposto, não contestado |
 | Auth | **JWT** (`@nestjs/jwt`) + guards próprios, papéis `ADMIN` / `EMPLOYEE` | decidido |
 | Contrato da API | **OpenAPI** (`@nestjs/swagger`) gerado a partir de schemas **Zod** | decidido |
 
 Propostas ainda não confirmadas (tratar como sugestão, validar antes de adotar):
 - Web: MUI + TanStack Query.
-- Mobile: Riverpod + `dio` com client gerado do OpenAPI.
 - Tempo real: decidido em D17 (SSE em `GET /events`, não WebSocket); implementado na fase 2.
-- Gerar clients TS e Dart a partir do OpenAPI (`/docs/json`).
+- Client TS do OpenAPI para o web (o Dart já é gerado com `swagger_parser`, decidido em D25).
 
 ## 4. Princípios de arquitetura (propostos)
 
@@ -57,7 +56,7 @@ comandai/
 ├── apps/
 │   ├── api/       # NestJS (porta padrão 3001)
 │   ├── web/       # Next.js (porta 3000)
-│   └── mobile/    # Flutter (fora do workspace npm; só README por enquanto)
+│   └── mobile/    # Flutter (fora do workspace npm; app do garçom, fase 3)
 ├── packages/      # código compartilhado (vazio por enquanto)
 ├── docker-compose.yml   # Postgres 17 (user/senha/db: comandai)
 ├── .env.example         # DATABASE_URL, JWT_SECRET, ACCESS/REFRESH_TOKEN_EXPIRES_IN, PORT=3001
@@ -76,7 +75,7 @@ Feito:
 - Estrutura inicial do monorepo commitada e enviada (`chore: estrutura inicial do monorepo`):
   - `apps/api`: NestJS 12 gerado pelo CLI, **ESM** (imports relativos terminam em `.js`), testes com **Vitest**, lint com **oxlint**. Pacote `@comandai/api`, porta 3001.
   - `apps/web`: Next.js 16 (App Router, `src/`, Turbopack, ESLint, **sem Tailwind**, já que a lib de UI ainda não foi decidida). Pacote `@comandai/web`, porta 3000.
-  - `apps/mobile`: só README (Flutter ainda não gerado).
+  - `apps/mobile`: só README (Flutter gerado depois, na fase 3).
   - Cada app tem um `AGENTS.md` gerado pelo framework, com dicas da versão atual. Ler antes de mexer.
   - `build`, `lint`, `test` e `test:e2e` da API passando.
 - Prisma configurado e banco modelado (`apps/api/prisma/schema.prisma`, migration `init`):
@@ -138,6 +137,24 @@ Feito:
     - O app sobe com `forceCloseConnections` (`APP_OPTIONS` em `src/configure-app.ts`): sem isso, um `/events` aberto trava o desligamento.
     - `timezone` aceita só nomes IANA (com `/`) e `UTC`; offsets ("-03:00") e abreviações ("EST") dão 400.
   - Seed: também cria 14 comandas fechadas nos últimos 7 dias (itens lançados pelos dois usuários, totais congelados) para o relatório ter dados; idempotente.
+- App do garçom (fase 3, plano `docs/superpowers/plans/2026-12-21-mobile-app.md`), em `apps/mobile` (Flutter, fora do workspace npm):
+  - Ambiente: Flutter 3.50.3 stable para Linux no WSL (`~/development/flutter`, na frente do `PATH`; o do Windows em `/mnt/c` não roda no WSL). Scripts da raiz: `mobile:gen` (pub get + `swagger_parser` + `build_runner`), `mobile:test`, `mobile:analyze`. Rodar: `flutter run --dart-define=API_BASE_URL=...` (padrão `http://10.0.2.2:3001`, emulador; em aparelho, IP do PC na rede). Detalhes em `apps/mobile/README.md`.
+  - Contrato: `npm run openapi:export -w apps/api` escreve `apps/mobile/openapi/comandai.json` (Node >= 22.6, `--experimental-strip-types`); o e2e `openapi-snapshot` falha se o snapshot estiver velho. `buildOpenApiDocument` (`apps/api/src/swagger.ts`) tira `additionalProperties:false` dos componentes (apps instalados toleram campos novos) e reescreve refs anuláveis como `anyOf:[{$ref},{enum:[null]}]` (o Dart gera `UserRef?`/`DiningTableRef?`). Enums gerados são `sealed` `XKnown`/`XUnknown` (`unknown_enum_values: preserve`). `lib/api/generated/` nunca se edita à mão.
+  - Decisões aprovadas (D22 a D33):
+    - D22: Flutter para Linux dentro do WSL; `analyze`/`test` rodam no WSL, o app roda em emulador Android no Windows (via `adb`) ou aparelho na rede.
+    - D23: Android primeiro; `ios/` existe, mas build e loja iOS ficam para depois.
+    - D24: estado com Riverpod (`flutter_riverpod`, providers à mão, sem `riverpod_generator`).
+    - D25: client gerado com `swagger_parser` (Dart puro, sem Java) do snapshot versionado; código gerado commitado.
+    - D26: refresh token no `flutter_secure_storage`, access token em memória; interceptor faz um único refresh para várias 401 simultâneas. Ao abrir, tenta `POST /auth/refresh`; se falhar, login.
+    - D27: online com reenvio seguro (ids presos à intenção); fila persistente fica para a próxima fase, e a arquitetura (repositórios + ids do app) já permite.
+    - D28: puxar para atualizar, recarregar ao voltar e consultar a cada 15 s enquanto a tela está visível; SSE fica para o portal web.
+    - D29: telas: login, salão, comandas abertas, abrir comanda, comanda (itens, pré-conta, trocar mesa/nome), lançar itens (cardápio, busca, carrinho), cancelar item/comanda, fechar (taxa liga/desliga), sair.
+    - D30: cardápio em cache de arquivo por restaurante, com `ETag`/`If-None-Match` (304); abre com o salvo e atualiza em segundo plano.
+    - D31: `ADMIN` entra e usa as mesmas telas, sem telas de gestão; cancelar item fora da janela de 5 min só aparece para `ADMIN`.
+    - D32: testes unitários e de widget com `http_mock_adapter`/`mocktail`; sem teste automático contra a API real, só smoke manual no emulador com o seed.
+    - D33: fora da fase 3: fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.
+  - Padrões novos: ver "Padrões do app (`apps/mobile`)" na seção 8.
+  - Pendente: smoke no emulador Android (sem toolchain Android no WSL) e `flutter build apk --release`.
 
 ## 7. Próximos passos (em ordem)
 
@@ -146,7 +163,7 @@ Feito:
 3. ~~Auth (JWT + papéis) e Swagger/OpenAPI.~~ Feito.
 4. ~~API do app (rotas do garçom).~~ Feito (plano `2026-12-01-api-app-routes`).
 5. ~~API do web/admin (fase 2).~~ Feito (plano `2026-12-16-api-admin-routes`).
-6. Gerar o projeto Flutter em `apps/mobile`.
+6. ~~App do garçom em Flutter (fase 3).~~ Feito (plano `2026-12-21-mobile-app`); falta o smoke no emulador e o `flutter build apk --release`.
 7. Portal web (Next.js).
 
 ## 8. Convenções
@@ -172,3 +189,11 @@ Feito:
   - Rotas de `ADMIN`: `@Roles([UserRole.ADMIN])` e documente o 403 com `ErrorResponse`. Recurso de outro restaurante responde 404, nunca 403.
   - Datas de calendário (`YYYY-MM-DD`) valem no fuso do restaurante; consultas de relatório usam `timestamp` UTC.
   - Testes e2e (`npm run test:e2e -w apps/api`) usam Postgres real (`npm run db:up`) e **não** podem rodar em paralelo com outra execução (banco de teste compartilhado).
+- Padrões do app (`apps/mobile`):
+  - Um repositório fino por recurso (`lib/*/..._repository.dart`) sobre o `dioProvider`. Todo erro sai como `ApiFailure` (`ApiError`, `NetworkFailure`, `UnauthenticatedFailure`); o app decide pelo `code`, nunca pelo texto. Mensagens em `lib/core/messages.dart`.
+  - Ids (`OpenTabRequest.id`, `NewTabItem.id`) são UUID v7 gerados **uma vez por intenção** e reusados em todo reenvio. Falha ambígua (tudo que não é rejeição de negócio, `isBusinessRejection` em `lib/core/api_error.dart`) trava o carrinho / formulário de abrir comanda para o reenvio ser idêntico; "Descartar pedido" é a saída.
+  - `PATCH /tabs/:id` passa pelo `dio` direto com `TabPatch`/`Change<T>`, porque `null` significa limpar o campo.
+  - Polling de 15 s só com a rota visível e o app em primeiro plano; recarrega ao voltar.
+  - Sheets não fecham enquanto salvam. Localização pt-BR vem de `GlobalMaterialLocalizations.delegates` (`package:material_ui`).
+  - Dinheiro em centavos; totais mostrados vêm da API (único cálculo local: prévia "estimado" do carrinho). Refresh token só no `flutter_secure_storage`; nunca gravar senha.
+  - Mudou o contrato da API: `openapi:export` e depois `mobile:gen`, e commitar o JSON e o código gerado.

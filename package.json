@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.6"
   },
   "scripts": {
     "dev:api": "npm run start:dev -w apps/api",
@@ -22,7 +22,10 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w apps/api --",
     "db:studio": "npm run db:studio -w apps/api --",
-    "db:seed": "npm run db:seed -w apps/api --"
+    "db:seed": "npm run db:seed -w apps/api --",
+    "mobile:analyze": "cd apps/mobile && flutter analyze",
+    "mobile:test": "cd apps/mobile && flutter test",
+    "mobile:gen": "cd apps/mobile && flutter pub get && dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs"
   },
   "overrides": {
     "effect": "^3.22.5"

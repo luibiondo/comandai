@@ -1,0 +1,82 @@
+[
+  {
+    "id": "01a2329a-df1c-752f-addc-858f1fa8eebc",
+    "number": 1,
+    "isActive": true,
+    "openTabCount": 1,
+    "openSince": "2026-12-02T16:59:15.536Z",
+    "openSubtotalCents": 8300
+  },
+  {
+    "id": "01a2329a-df27-749a-a239-5fd61671ef8d",
+    "number": 2,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df2f-720e-9634-8cd45c643b86",
+    "number": 3,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df37-7518-84e2-a0c80b7e1cce",
+    "number": 4,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df3f-7616-abbb-b911715cec68",
+    "number": 5,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df49-73bc-9f1c-e542a03c252c",
+    "number": 6,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df55-7659-ae2d-ac9d6c47e7c1",
+    "number": 7,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df60-722a-b613-41e9699ccb56",
+    "number": 8,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df6c-76cb-89ab-32154f93e17a",
+    "number": 9,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  },
+  {
+    "id": "01a2329a-df77-70ca-a5bb-bbe9d716357f",
+    "number": 10,
+    "isActive": true,
+    "openTabCount": 0,
+    "openSince": null,
+    "openSubtotalCents": 0
+  }
+]

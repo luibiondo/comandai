@@ -1,0 +1,91 @@
+{
+  "categories": [
+    {
+      "id": "01a2329a-df84-72f9-88b3-88f0b45a6ab6",
+      "name": "Bebidas",
+      "sortOrder": 0
+    },
+    {
+      "id": "01a2329a-dfe5-75e2-bec9-1dc78ad30710",
+      "name": "Pratos",
+      "sortOrder": 1
+    },
+    {
+      "id": "01a2329a-e00b-72ee-b7a4-a7008cf4d211",
+      "name": "Sobremesas",
+      "sortOrder": 2
+    }
+  ],
+  "products": [
+    {
+      "id": "01a2329a-df97-72a0-8ed9-1ac460b93da3",
+      "categoryId": "01a2329a-df84-72f9-88b3-88f0b45a6ab6",
+      "name": "Água sem gás",
+      "description": null,
+      "priceCents": 500
+    },
+    {
+      "id": "01a2329a-dfac-76ef-bc45-3872331dcb92",
+      "categoryId": "01a2329a-df84-72f9-88b3-88f0b45a6ab6",
+      "name": "Cerveja long neck",
+      "description": null,
+      "priceCents": 1200
+    },
+    {
+      "id": "01a2329a-dffb-707e-b0cc-d626fb8d8e65",
+      "categoryId": "01a2329a-dfe5-75e2-bec9-1dc78ad30710",
+      "name": "Filé à parmegiana",
+      "description": null,
+      "priceCents": 5800
+    },
+    {
+      "id": "01a2329a-e01d-721c-8cb9-e650b97e03c1",
+      "categoryId": "01a2329a-e00b-72ee-b7a4-a7008cf4d211",
+      "name": "Petit gâteau",
+      "description": null,
+      "priceCents": 2200
+    },
+    {
+      "id": "01a2329a-dff3-779e-9e4d-0a6f32065462",
+      "categoryId": "01a2329a-dfe5-75e2-bec9-1dc78ad30710",
+      "name": "Prato feito",
+      "description": null,
+      "priceCents": 3200
+    },
+    {
+      "id": "01a2329a-e016-77d8-8d60-f5280f81c087",
+      "categoryId": "01a2329a-e00b-72ee-b7a4-a7008cf4d211",
+      "name": "Pudim",
+      "description": null,
+      "priceCents": 1400
+    },
+    {
+      "id": "01a2329a-df9f-7718-ba04-40b435c6a19e",
+      "categoryId": "01a2329a-df84-72f9-88b3-88f0b45a6ab6",
+      "name": "Refrigerante lata",
+      "description": null,
+      "priceCents": 700
+    },
+    {
+      "id": "01a2329a-e002-774b-a931-ba31c865cbc4",
+      "categoryId": "01a2329a-dfe5-75e2-bec9-1dc78ad30710",
+      "name": "Salada da casa",
+      "description": null,
+      "priceCents": 2600
+    },
+    {
+      "id": "01a298ba-dc04-7609-96ad-acadd7550448",
+      "categoryId": null,
+      "name": "Smoke Café",
+      "description": null,
+      "priceCents": 450
+    },
+    {
+      "id": "01a2329a-dfa6-7681-84a9-8ec82ace5ac9",
+      "categoryId": "01a2329a-df84-72f9-88b3-88f0b45a6ab6",
+      "name": "Suco natural",
+      "description": null,
+      "priceCents": 1000
+    }
+  ]
+}

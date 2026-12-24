@@ -1,0 +1,208 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'update_tab_request.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$UpdateTabRequest {
+
+
+/// Create a copy of UpdateTabRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$UpdateTabRequestCopyWith<UpdateTabRequest> get copyWith => _$UpdateTabRequestCopyWithImpl<UpdateTabRequest>(this as UpdateTabRequest, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as UpdateTabRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpdateTabRequest&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.diningTableId, _this.diningTableId) || other.diningTableId == _this.diningTableId)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as UpdateTabRequest;
+  return Object.hash(runtimeType,_this.number,_this.diningTableId,_this.customerName,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as UpdateTabRequest;
+  return 'UpdateTabRequest(number: ${_this.number}, diningTableId: ${_this.diningTableId}, customerName: ${_this.customerName}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $UpdateTabRequestCopyWith<$Res>  {
+  factory $UpdateTabRequestCopyWith(UpdateTabRequest value, $Res Function(UpdateTabRequest) _then) = _$UpdateTabRequestCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: UpdateTabRequest._read_number, toJson: UpdateTabRequest._write_number) int? number,@JsonKey(includeIfNull: false) String? diningTableId,@JsonKey(includeIfNull: false) String? customerName,@JsonKey(readValue: UpdateTabRequest._extras, fromJson: UpdateTabRequest._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+
+
+}
+/// @nodoc
+class _$UpdateTabRequestCopyWithImpl<$Res>
+    implements $UpdateTabRequestCopyWith<$Res> {
+  _$UpdateTabRequestCopyWithImpl(this._self, this._then);
+
+  final UpdateTabRequest _self;
+  final $Res Function(UpdateTabRequest) _then;
+
+/// Create a copy of UpdateTabRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? number = freezed,Object? diningTableId = freezed,Object? customerName = freezed,Object? additionalProperties = null,}) {
+  return _then(UpdateTabRequest(
+number: freezed == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as int?,diningTableId: freezed == diningTableId ? _self.diningTableId : diningTableId // ignore: cast_nullable_to_non_nullable
+as String?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [UpdateTabRequest].
+extension UpdateTabRequestPatterns on UpdateTabRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+// dart format on

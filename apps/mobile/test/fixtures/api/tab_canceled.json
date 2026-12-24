@@ -1,0 +1,28 @@
+{
+  "id": "01a2990a-3f6d-73e3-9671-dc8017e6e466",
+  "number": 2,
+  "status": "CANCELED",
+  "diningTable": null,
+  "customerName": null,
+  "openedAt": "2026-12-21T14:38:35.379Z",
+  "openedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "closedAt": "2026-12-21T14:38:35.392Z",
+  "activeItemCount": 0,
+  "totals": {
+    "subtotalCents": 0,
+    "serviceFeeCents": 0,
+    "totalCents": 0
+  },
+  "items": [],
+  "closedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "cancelReason": "Aberta por engano",
+  "reopenedAt": null,
+  "reopenedBy": null,
+  "reopenReason": null
+}

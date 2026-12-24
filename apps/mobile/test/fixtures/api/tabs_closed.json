@@ -1,0 +1,328 @@
+{
+  "items": [
+    {
+      "id": "01a2990a-3f14-7828-9671-09491fb39ec4",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-21T14:38:35.290Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-21T14:38:35.365Z",
+      "activeItemCount": 1,
+      "totals": {
+        "subtotalCents": 500,
+        "serviceFeeCents": 50,
+        "totalCents": 550
+      }
+    },
+    {
+      "id": "01a2990a-2c21-7408-a21b-5016102b1960",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-21T14:38:30.442Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-21T14:38:30.552Z",
+      "activeItemCount": 1,
+      "totals": {
+        "subtotalCents": 500,
+        "serviceFeeCents": 50,
+        "totalCents": 550
+      }
+    },
+    {
+      "id": "01a237b5-61af-72a6-8557-fe9bea94cb3d",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": "Smoke",
+      "openedAt": "2026-12-02T17:02:43.631Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-02T17:02:43.964Z",
+      "activeItemCount": 1,
+      "totals": {
+        "subtotalCents": 500,
+        "serviceFeeCents": 50,
+        "totalCents": 550
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c72",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-14T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-14T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 8700,
+        "serviceFeeCents": 870,
+        "totalCents": 9570
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c71",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-14T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-14T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 7500,
+        "serviceFeeCents": 750,
+        "totalCents": 8250
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c62",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-15T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-15T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 8100,
+        "serviceFeeCents": 810,
+        "totalCents": 8910
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c61",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-15T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-15T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 19800,
+        "serviceFeeCents": 1980,
+        "totalCents": 21780
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c52",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-16T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-16T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 13800,
+        "serviceFeeCents": 1380,
+        "totalCents": 15180
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c51",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-16T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-16T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 5900,
+        "serviceFeeCents": 590,
+        "totalCents": 6490
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c42",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-17T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-17T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 8700,
+        "serviceFeeCents": 870,
+        "totalCents": 9570
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c41",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-17T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-17T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 7500,
+        "serviceFeeCents": 750,
+        "totalCents": 8250
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c32",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-18T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-18T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 8100,
+        "serviceFeeCents": 810,
+        "totalCents": 8910
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c31",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-18T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-18T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 19800,
+        "serviceFeeCents": 1980,
+        "totalCents": 21780
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c22",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-19T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-19T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 13800,
+        "serviceFeeCents": 1380,
+        "totalCents": 15180
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c21",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-19T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-19T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 5900,
+        "serviceFeeCents": 590,
+        "totalCents": 6490
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c12",
+      "number": 2,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-20T15:30:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dece-7482-8fa2-12307a52e434",
+        "name": "Admin Exemplo"
+      },
+      "closedAt": "2026-12-20T16:30:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 8700,
+        "serviceFeeCents": 870,
+        "totalCents": 9570
+      }
+    },
+    {
+      "id": "01930000-0000-7000-8000-000000000c11",
+      "number": 1,
+      "status": "CLOSED",
+      "diningTable": null,
+      "customerName": null,
+      "openedAt": "2026-12-20T14:00:00.000Z",
+      "openedBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "closedAt": "2026-12-20T15:00:00.000Z",
+      "activeItemCount": 3,
+      "totals": {
+        "subtotalCents": 7500,
+        "serviceFeeCents": 750,
+        "totalCents": 8250
+      }
+    }
+  ],
+  "nextCursor": null
+}

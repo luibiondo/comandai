@@ -1,15 +1,81 @@
 # Comandaí: app mobile (garçom)
 
-App Flutter usado pelos garçons (papel `EMPLOYEE`) para abrir comandas e lançar pedidos.
+App Flutter usado pelos garçons (papel `EMPLOYEE`; `ADMIN` também entra e usa as mesmas telas) para ver o salão, abrir comandas, lançar pedidos, mostrar a pré-conta, cancelar item ou comanda e fechar a conta.
 
-O projeto Flutter ainda não foi gerado. Quando for (passo 4 do roadmap), rodar a partir desta pasta:
+Projeto criado com `flutter create --org br.com.comandai --project-name comandai_mobile --platforms android,ios .`. Android primeiro; o `ios/` existe, mas build e loja iOS ficam para depois.
+
+## Ambiente (D22)
+
+Flutter **3.50.3 stable para Linux, instalado no WSL** em `~/development/flutter`. O Flutter do Windows (`/mnt/c/...`) não roda no WSL, então ponha o do WSL na frente do `PATH`:
 
 ```bash
-flutter create --org br.com.comandai --project-name comandai_mobile .
+export PATH="$HOME/development/flutter/bin:$PATH"
 ```
 
-Notas:
+`flutter analyze` e `flutter test` rodam no WSL. Para rodar o app, use um emulador Android no Windows (via `adb`) ou um aparelho físico na mesma rede.
 
-- Fica **fora** dos workspaces npm. Dependências são gerenciadas pelo `pub` (`flutter pub get`).
-- O client HTTP será gerado a partir do contrato OpenAPI da API (`apps/api`).
-- A arquitetura deve permitir fila local de pedidos com sincronização posterior (Wi-Fi de restaurante é instável).
+## Scripts (a partir da raiz do repositório)
+
+| Script | O que faz |
+|---|---|
+| `npm run mobile:gen` | `flutter pub get`, `swagger_parser` e `build_runner` (gera o client e o código de `freezed`/`json_serializable`) |
+| `npm run mobile:test` | `flutter test` |
+| `npm run mobile:analyze` | `flutter analyze` |
+| `npm run openapi:export -w apps/api` | Escreve o contrato da API em `openapi/comandai.json` (sem subir o servidor; exige Node ≥ 22.6) |
+
+## Rodando o app
+
+Suba a API (`npm run db:up`, `npm run db:seed`, `npm run dev:api`) e rode, dentro de `apps/mobile`:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001
+```
+
+- Emulador Android: `http://10.0.2.2:3001` (é o padrão, dá para omitir o `--dart-define`).
+- Aparelho físico: use o IP do PC na rede, por exemplo `http://192.168.0.10:3001`.
+- Login de desenvolvimento (seed): `garcom@comandai.dev` / `comandai123`.
+
+## Quando a API mudar o contrato
+
+```bash
+npm run openapi:export -w apps/api   # atualiza openapi/comandai.json
+npm run mobile:gen                   # regera o client em lib/api/generated/
+```
+
+Commite o JSON e o código gerado. O teste e2e `openapi-snapshot` da API falha se o snapshot estiver desatualizado.
+
+Sobre o contrato (`buildOpenApiDocument`, `apps/api/src/swagger.ts`):
+
+- Remove `additionalProperties: false` dos componentes, então apps instalados toleram campos que a API acrescentar depois.
+- Reescreve referências anuláveis como `anyOf: [{$ref}, {enum: [null]}]`, para o Dart gerar `UserRef?` e `DiningTableRef?`.
+- Enums saem como `sealed` `XKnown`/`XUnknown` (`unknown_enum_values: preserve`): valor novo da API não derruba o app.
+- `lib/api/generated/` nunca é editado à mão.
+
+## Estrutura (`lib/`)
+
+| Pasta | Conteúdo |
+|---|---|
+| `api/generated/` | client gerado (não editar) |
+| `core/` | `dio`, interceptor de auth, `ApiFailure`, mensagens por `code`, ids, dinheiro, polling |
+| `auth/` | sessão, `token_store`, login |
+| `floor/` | salão (mesas) e cabeçalho do restaurante |
+| `tabs/` | comandas abertas, comanda, abrir, editar, cancelar, fechar |
+| `ordering/` | cardápio (cache), carrinho e tela de lançar itens |
+
+## Padrões
+
+- **Um repositório fino por recurso** (`lib/*/..._repository.dart`) sobre o `dioProvider`. Todo erro sai como `ApiFailure` (`ApiError`, `NetworkFailure` ou `UnauthenticatedFailure`); o app decide pelo `code`, nunca pelo texto. As mensagens ficam em `lib/core/messages.dart`.
+- **Ids por intenção:** `OpenTabRequest.id` e `NewTabItem.id` são UUID v7 gerados uma vez por intenção do usuário e reaproveitados em todo reenvio. Falha ambígua (qualquer uma que não seja rejeição de negócio, `isBusinessRejection` em `lib/core/api_error.dart`) trava o carrinho / o formulário de abrir comanda, para o reenvio ser idêntico byte a byte. A saída é "Descartar pedido".
+- `PATCH /tabs/:id` vai pelo `dio` direto, com `TabPatch`/`Change<T>`, porque `null` significa "limpar o campo".
+- **Cardápio** em cache de arquivo por restaurante, com `ETag`/`If-None-Match` (304).
+- **Atualização:** puxar para atualizar, recarregar ao voltar para a tela e consulta a cada 15 s só enquanto a rota está visível e o app em primeiro plano.
+- **Sessão:** refresh token no `flutter_secure_storage`, access token só em memória. Um único refresh atende várias 401 simultâneas; perder a rede não desloga.
+- Sheets não fecham enquanto estão salvando.
+- Localização pt-BR do Material vem de `GlobalMaterialLocalizations.delegates` (`package:material_ui`).
+- Dinheiro em centavos (`int`); formatação só na tela. Totais mostrados vêm da API; o único cálculo local é a prévia do carrinho ("estimado").
+
+## Pendências
+
+- Smoke test no emulador Android (entrar, abrir comanda, lançar, cair a rede e reenviar sem duplicar, cancelar, fechar) ainda não foi feito: o WSL não tem o toolchain Android.
+- Conferir `flutter build apk --release`.
+- Fora da fase 3 (D33): fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.

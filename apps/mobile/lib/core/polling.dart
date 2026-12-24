@@ -7,8 +7,14 @@ const pollingInterval = Duration(seconds: 15);
 
 /// Chama [onTick] a cada [every] enquanto a rota da tela é a de cima
 /// (`ModalRoute.isCurrent`) e o app está em primeiro plano
-/// (`AppLifecycleState.resumed`). Fora disso o timer fica parado, sem gastar
-/// bateria nem rede. Ao ficar ativa de novo, espera um intervalo inteiro.
+/// (`AppLifecycleState.resumed`). Fora disso não chama nada: o timer só
+/// dispara mais uma vez, para anotar que uma atualização ficou devendo, e
+/// para.
+///
+/// Ao ficar ativa de novo (rota descoberta ou app retomado), recarrega na
+/// hora se a última chamada foi há [every] ou mais (D28: recarregar ao voltar
+/// para a tela) e recomeça o ritmo dali. Se foi há menos, segue o ritmo de
+/// antes, sem chamada extra (ex.: abrir e fechar uma folha rápida).
 ///
 /// Uso típico: `Polling(onTick: () => ref.invalidate(algumProvider), child: ...)`.
 class Polling extends StatefulWidget {
@@ -31,6 +37,11 @@ class _PollingState extends State<Polling> with WidgetsBindingObserver {
   Timer? _timer;
   late bool _resumed;
   bool _routeCurrent = true;
+
+  /// Um intervalo passou com a tela inativa: recarrega ao voltar.
+  bool _due = false;
+
+  bool get _active => _resumed && _routeCurrent;
 
   @override
   void initState() {
@@ -61,10 +72,28 @@ class _PollingState extends State<Polling> with WidgetsBindingObserver {
   }
 
   void _sync() {
-    final active = _resumed && _routeCurrent;
-    if (active && _timer == null) {
-      _timer = Timer.periodic(widget.every, (_) => widget.onTick());
-    } else if (!active) {
+    if (_active && _due) {
+      _due = false;
+      _start();
+      // Fora do build: o onTick costuma invalidar providers.
+      scheduleMicrotask(() {
+        if (mounted && _active) widget.onTick();
+      });
+    } else if (_timer == null && !_due) {
+      _start();
+    }
+  }
+
+  void _start() {
+    _stop();
+    _timer = Timer.periodic(widget.every, (_) => _fire());
+  }
+
+  void _fire() {
+    if (_active) {
+      widget.onTick();
+    } else {
+      _due = true;
       _stop();
     }
   }

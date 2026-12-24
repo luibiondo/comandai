@@ -50,8 +50,10 @@ void main() {
     expect(ticks, 0);
 
     lifecycle(tester, AppLifecycleState.resumed);
+    await tester.pump();
+    expect(ticks, 1, reason: 'recarrega ao voltar (D28)');
     await tester.pump(every);
-    expect(ticks, 1);
+    expect(ticks, 2);
   });
 
   testWidgets('para quando outra rota cobre a tela e volta ao voltar', (
@@ -65,7 +67,23 @@ void main() {
 
     router.pop();
     await tester.pumpAndSettle();
+    expect(ticks, 1, reason: 'recarrega ao voltar (D28)');
     await tester.pump(every);
+    expect(ticks, 2);
+  });
+
+  testWidgets('coberta por menos de um intervalo mantém o ritmo, sem extra', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 5));
+    router.push('/other');
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(ticks, 0);
+    await tester.pump(const Duration(seconds: 7));
     expect(ticks, 1);
   });
 

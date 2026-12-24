@@ -9,6 +9,7 @@ import '../core/main_nav_bar.dart';
 import '../core/money.dart';
 import '../core/polling.dart';
 import '../router.dart';
+import 'open_tab_sheet.dart';
 import 'tabs_repository.dart';
 
 /// Comandas abertas (rota `/tabs`), por número. Com [diningTableId], só as
@@ -35,6 +36,12 @@ class OpenTabsScreen extends ConsumerWidget {
             ),
           const SignOutButton(),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () =>
+            showOpenTabSheet(context, diningTableId: diningTableId),
+        icon: const Icon(Icons.add),
+        label: const Text('Abrir comanda'),
       ),
       bottomNavigationBar: const MainNavBar(current: 1),
       body: Polling(

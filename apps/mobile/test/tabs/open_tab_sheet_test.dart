@@ -1,0 +1,178 @@
+import 'package:comandai_mobile/api/generated/exports.dart';
+import 'package:comandai_mobile/core/api_error.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'tab_test_app.dart';
+
+void main() {
+  late MockTabs tabs;
+  late MockTables tables;
+  final tableList = tableFixtures();
+  final opened = tabFixture('tab_open_no_table');
+
+  setUpAll(() {
+    registerFallbackValue(FakeOpenTabRequest());
+    registerFallbackValue(FakeTabPatch());
+  });
+
+  setUp(() {
+    tabs = MockTabs();
+    tables = MockTables();
+    when(() => tables.list()).thenAnswer((_) async => tableList);
+    when(() => tabs.listOpen(diningTableId: any(named: 'diningTableId')))
+        .thenAnswer((_) async => []);
+    when(() => tabs.get(any())).thenAnswer((_) async => opened);
+  });
+
+  Future<void> openSheet(WidgetTester tester) async {
+    await tester.tap(
+      find.widgetWithText(FloatingActionButton, 'Abrir comanda'),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder submit() => find.widgetWithText(FilledButton, 'Abrir comanda');
+
+  testWidgets('abrir sem número envia id v7 e vai para a comanda', (
+    tester,
+  ) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenAnswer((_) async => opened);
+    final router = await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+
+    final c = verify(() => tabs.open(captureAny(), id: captureAny(named: 'id')))
+      ..called(1);
+    final input = c.captured[0] as OpenTabRequest;
+    expect(input.number, isNull);
+    expect(input.diningTableId, isNull);
+    expect(input.customerName, isNull);
+    expect(v7.hasMatch(c.captured[1] as String), isTrue);
+    expect(router.state.uri.path, '/tabs/${opened.id}');
+    expect(find.text('Comanda nº 50'), findsOneWidget);
+  });
+
+  testWidgets('"Tentar de novo" depois de falha de rede reusa o mesmo id', (
+    tester,
+  ) async {
+    var fail = true;
+    when(() => tabs.open(any(), id: any(named: 'id'))).thenAnswer((_) async {
+      if (fail) throw const NetworkFailure();
+      return opened;
+    });
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
+
+    fail = false;
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+    final ids = verify(() => tabs.open(any(), id: captureAny(named: 'id')))
+        .captured;
+    expect(ids, hasLength(2));
+    expect(ids[0], ids[1]);
+    expect(find.text('Comanda nº 50'), findsOneWidget);
+  });
+
+  testWidgets('fechar e reabrir a folha gera um id novo', (tester) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenThrow(const NetworkFailure());
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10)); // fecha a folha pela barreira
+    await tester.pumpAndSettle();
+    await openSheet(tester);
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    final ids = verify(() => tabs.open(any(), id: captureAny(named: 'id')))
+        .captured;
+    expect(ids, hasLength(2));
+    expect(ids[0], isNot(ids[1]));
+  });
+
+  testWidgets('TAB_NUMBER_IN_USE mostra a mensagem e foca o número', (
+    tester,
+  ) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenThrow(const ApiError(409, ApiErrorCode.tabNumberInUse, 'x', []));
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.enterText(find.byKey(const Key('open-tab-number')), '7');
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Já existe uma comanda aberta com esse número.'),
+      findsOneWidget,
+    );
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('open-tab-number')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.focusNode.hasFocus, isTrue);
+    final c = verify(() => tabs.open(captureAny(), id: any(named: 'id')));
+    expect((c.captured.single as OpenTabRequest).number, 7);
+  });
+
+  testWidgets('número inválido não envia', (tester) async {
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.enterText(find.byKey(const Key('open-tab-number')), '0');
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    expect(find.text('Informe um número maior que zero.'), findsOneWidget);
+    verifyNever(() => tabs.open(any(), id: any(named: 'id')));
+  });
+
+  testWidgets('escolhe a mesa no seletor e o nome é enviado', (tester) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenAnswer((_) async => opened);
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    expect(find.text('Sem mesa'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-tab-table')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mesa 2').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('open-tab-name')), ' Ana ');
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    final input =
+        verify(() => tabs.open(captureAny(), id: any(named: 'id')))
+                .captured
+                .single
+            as OpenTabRequest;
+    expect(input.diningTableId, tableList[1].id);
+    expect(input.customerName, 'Ana');
+  });
+
+  testWidgets('lista filtrada por mesa pré-seleciona a mesa', (tester) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenAnswer((_) async => opened);
+    await pumpTabApp(
+      tester,
+      tabs: tabs,
+      tables: tables,
+      initial: '/tabs?diningTableId=${tableList[2].id}',
+    );
+    await openSheet(tester);
+    expect(find.text('Mesa 3'), findsOneWidget);
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    final input =
+        verify(() => tabs.open(captureAny(), id: any(named: 'id')))
+                .captured
+                .single
+            as OpenTabRequest;
+    expect(input.diningTableId, tableList[2].id);
+  });
+}

@@ -26,11 +26,12 @@ class BrokenDeleteTokenStore extends MemoryTokenStore {
   }
 }
 
-/// Resposta falsa: status + corpo JSON.
+/// Resposta falsa: status + corpo JSON (+ cabeçalhos extras, ex.: `etag`).
 class FakeReply {
-  const FakeReply(this.status, [this.body]);
+  const FakeReply(this.status, [this.body, this.headers = const {}]);
   final int status;
   final Object? body;
+  final Map<String, String> headers;
 }
 
 typedef FakeHandler = FutureOr<FakeReply> Function(RequestOptions options);
@@ -68,6 +69,7 @@ class FakeAdapter implements HttpClientAdapter {
       reply.status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+        for (final h in reply.headers.entries) h.key: [h.value],
       },
     );
   }

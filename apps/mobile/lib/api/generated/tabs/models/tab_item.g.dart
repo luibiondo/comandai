@@ -47,9 +47,7 @@ TabItem _$TabItemFromJson(Map<String, dynamic> json) {
     canceledAt: TabItem._read_canceledAt(json['canceledAt']),
     canceledBy: json['canceledBy'] == null
         ? null
-        : TabItemCanceledBy.fromJson(
-            json['canceledBy'] as Map<String, dynamic>,
-          ),
+        : UserRef.fromJson(json['canceledBy'] as Map<String, dynamic>),
     cancelReason: json['cancelReason'] as String?,
     additionalProperties: TabItem._extras(json, 'additionalProperties') == null
         ? const {}

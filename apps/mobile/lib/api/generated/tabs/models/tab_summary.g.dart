@@ -37,9 +37,7 @@ TabSummary _$TabSummaryFromJson(Map<String, dynamic> json) {
     status: TabSummary._read_status(json['status']),
     diningTable: json['diningTable'] == null
         ? null
-        : TabSummaryDiningTable.fromJson(
-            json['diningTable'] as Map<String, dynamic>,
-          ),
+        : DiningTableRef.fromJson(json['diningTable'] as Map<String, dynamic>),
     customerName: json['customerName'] as String?,
     openedAt: TabSummary._read_openedAt(json['openedAt']),
     openedBy: UserRef.fromJson(json['openedBy'] as Map<String, dynamic>),

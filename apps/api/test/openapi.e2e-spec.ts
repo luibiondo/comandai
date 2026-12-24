@@ -114,29 +114,26 @@ describe('Contrato OpenAPI (fases 1 e 2)', () => {
     expect(closed).toEqual([]);
   });
 
-  it('referências anuláveis têm type e nullable (geram campo anulável no Dart)', () => {
+  it('referências anuláveis são anyOf [$ref, enum null] (geram o tipo compartilhado anulável)', () => {
     const s = doc.components.schemas;
-    const props: [string, string][] = [
-      ['TabDetail', 'diningTable'],
-      ['TabDetail', 'closedBy'],
-      ['TabDetail', 'reopenedBy'],
-      ['TabItem', 'canceledBy'],
-      ['TabSummary', 'diningTable'],
+    const props: [string, string, string][] = [
+      ['TabDetail', 'diningTable', 'DiningTableRef'],
+      ['TabDetail', 'closedBy', 'UserRef'],
+      ['TabDetail', 'reopenedBy', 'UserRef'],
+      ['TabItem', 'canceledBy', 'UserRef'],
+      ['TabSummary', 'diningTable', 'DiningTableRef'],
     ];
-    for (const [schema, prop] of props) {
-      const p = s[schema].properties[prop];
-      expect(p, `${schema}.${prop}`).toMatchObject({
-        type: 'object',
-        nullable: true,
+    for (const [schema, prop, ref] of props) {
+      expect(s[schema].properties[prop], `${schema}.${prop}`).toEqual({
+        anyOf: [{ $ref: `#/components/schemas/${ref}` }, { enum: [null] }],
       });
-      expect(p.allOf).toHaveLength(1);
     }
     const bad: string[] = [];
     const walk = (n: unknown, path: string): void => {
       if (Array.isArray(n)) n.forEach((v, i) => walk(v, `${path}[${i}]`));
       else if (n && typeof n === 'object') {
         const r = n as Record<string, unknown>;
-        if (r.nullable === true && r.allOf && !r.type) bad.push(path);
+        if (r.nullable === true && (r.allOf || r.anyOf)) bad.push(path);
         for (const [k, v] of Object.entries(r)) walk(v, `${path}.${k}`);
       }
     };

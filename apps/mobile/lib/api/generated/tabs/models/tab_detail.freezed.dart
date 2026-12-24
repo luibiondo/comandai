@@ -51,11 +51,11 @@ abstract mixin class $TabDetailCopyWith<$Res>  {
   factory $TabDetailCopyWith(TabDetail value, $Res Function(TabDetail) _then) = _$TabDetailCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_number, toJson: TabDetail._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_status, toJson: TabDetail._write_status) TabDetailStatus status,@JsonKey(required: true) TabDetailDiningTable? diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_openedAt, toJson: TabDetail._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabDetail._read_closedAt, toJson: TabDetail._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_activeItemCount, toJson: TabDetail._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(required: true, disallowNullValue: true) List<TabItem> items,@JsonKey(required: true) TabDetailClosedBy? closedBy,@JsonKey(required: true) String? cancelReason,@JsonKey(required: true, fromJson: TabDetail._read_reopenedAt, toJson: TabDetail._write_reopenedAt) DateTime? reopenedAt,@JsonKey(required: true) TabDetailReopenedBy? reopenedBy,@JsonKey(required: true) String? reopenReason,@JsonKey(readValue: TabDetail._extras, fromJson: TabDetail._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_number, toJson: TabDetail._write_number) int number,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_status, toJson: TabDetail._write_status) TabDetailStatus status,@JsonKey(required: true) DiningTableRef? diningTable,@JsonKey(required: true) String? customerName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_openedAt, toJson: TabDetail._write_openedAt) DateTime openedAt,@JsonKey(required: true, disallowNullValue: true) UserRef openedBy,@JsonKey(required: true, fromJson: TabDetail._read_closedAt, toJson: TabDetail._write_closedAt) DateTime? closedAt,@JsonKey(required: true, disallowNullValue: true, fromJson: TabDetail._read_activeItemCount, toJson: TabDetail._write_activeItemCount) int activeItemCount,@JsonKey(required: true, disallowNullValue: true) TabTotals totals,@JsonKey(required: true, disallowNullValue: true) List<TabItem> items,@JsonKey(required: true) UserRef? closedBy,@JsonKey(required: true) String? cancelReason,@JsonKey(required: true, fromJson: TabDetail._read_reopenedAt, toJson: TabDetail._write_reopenedAt) DateTime? reopenedAt,@JsonKey(required: true) UserRef? reopenedBy,@JsonKey(required: true) String? reopenReason,@JsonKey(readValue: TabDetail._extras, fromJson: TabDetail._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$TabDetailDiningTableCopyWith<$Res>? get diningTable;$UserRefCopyWith<$Res> get openedBy;$TabTotalsCopyWith<$Res> get totals;$TabDetailClosedByCopyWith<$Res>? get closedBy;$TabDetailReopenedByCopyWith<$Res>? get reopenedBy;
+$DiningTableRefCopyWith<$Res>? get diningTable;$UserRefCopyWith<$Res> get openedBy;$TabTotalsCopyWith<$Res> get totals;$UserRefCopyWith<$Res>? get closedBy;$UserRefCopyWith<$Res>? get reopenedBy;
 
 }
 /// @nodoc
@@ -74,7 +74,7 @@ id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as TabDetailStatus,diningTable: freezed == diningTable ? _self.diningTable : diningTable // ignore: cast_nullable_to_non_nullable
-as TabDetailDiningTable?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
+as DiningTableRef?,customerName: freezed == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
 as String?,openedAt: null == openedAt ? _self.openedAt : openedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,openedBy: null == openedBy ? _self.openedBy : openedBy // ignore: cast_nullable_to_non_nullable
 as UserRef,closedAt: freezed == closedAt ? _self.closedAt : closedAt // ignore: cast_nullable_to_non_nullable
@@ -82,10 +82,10 @@ as DateTime?,activeItemCount: null == activeItemCount ? _self.activeItemCount : 
 as int,totals: null == totals ? _self.totals : totals // ignore: cast_nullable_to_non_nullable
 as TabTotals,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<TabItem>,closedBy: freezed == closedBy ? _self.closedBy : closedBy // ignore: cast_nullable_to_non_nullable
-as TabDetailClosedBy?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
+as UserRef?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as String?,reopenedAt: freezed == reopenedAt ? _self.reopenedAt : reopenedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,reopenedBy: freezed == reopenedBy ? _self.reopenedBy : reopenedBy // ignore: cast_nullable_to_non_nullable
-as TabDetailReopenedBy?,reopenReason: freezed == reopenReason ? _self.reopenReason : reopenReason // ignore: cast_nullable_to_non_nullable
+as UserRef?,reopenReason: freezed == reopenReason ? _self.reopenReason : reopenReason // ignore: cast_nullable_to_non_nullable
 as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
@@ -94,12 +94,12 @@ as Map<String, Object?>,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TabDetailDiningTableCopyWith<$Res>? get diningTable {
+$DiningTableRefCopyWith<$Res>? get diningTable {
     if (_self.diningTable == null) {
     return null;
   }
 
-  return $TabDetailDiningTableCopyWith<$Res>(_self.diningTable!, (value) {
+  return $DiningTableRefCopyWith<$Res>(_self.diningTable!, (value) {
     return _then(_self.copyWith(diningTable: value));
   });
 }/// Create a copy of TabDetail
@@ -124,24 +124,24 @@ $TabTotalsCopyWith<$Res> get totals {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TabDetailClosedByCopyWith<$Res>? get closedBy {
+$UserRefCopyWith<$Res>? get closedBy {
     if (_self.closedBy == null) {
     return null;
   }
 
-  return $TabDetailClosedByCopyWith<$Res>(_self.closedBy!, (value) {
+  return $UserRefCopyWith<$Res>(_self.closedBy!, (value) {
     return _then(_self.copyWith(closedBy: value));
   });
 }/// Create a copy of TabDetail
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TabDetailReopenedByCopyWith<$Res>? get reopenedBy {
+$UserRefCopyWith<$Res>? get reopenedBy {
     if (_self.reopenedBy == null) {
     return null;
   }
 
-  return $TabDetailReopenedByCopyWith<$Res>(_self.reopenedBy!, (value) {
+  return $UserRefCopyWith<$Res>(_self.reopenedBy!, (value) {
     return _then(_self.copyWith(reopenedBy: value));
   });
 }

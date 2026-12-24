@@ -44,9 +44,7 @@ TabDetail _$TabDetailFromJson(Map<String, dynamic> json) {
     status: TabDetail._read_status(json['status']),
     diningTable: json['diningTable'] == null
         ? null
-        : TabDetailDiningTable.fromJson(
-            json['diningTable'] as Map<String, dynamic>,
-          ),
+        : DiningTableRef.fromJson(json['diningTable'] as Map<String, dynamic>),
     customerName: json['customerName'] as String?,
     openedAt: TabDetail._read_openedAt(json['openedAt']),
     openedBy: UserRef.fromJson(json['openedBy'] as Map<String, dynamic>),
@@ -58,14 +56,12 @@ TabDetail _$TabDetailFromJson(Map<String, dynamic> json) {
         .toList(),
     closedBy: json['closedBy'] == null
         ? null
-        : TabDetailClosedBy.fromJson(json['closedBy'] as Map<String, dynamic>),
+        : UserRef.fromJson(json['closedBy'] as Map<String, dynamic>),
     cancelReason: json['cancelReason'] as String?,
     reopenedAt: TabDetail._read_reopenedAt(json['reopenedAt']),
     reopenedBy: json['reopenedBy'] == null
         ? null
-        : TabDetailReopenedBy.fromJson(
-            json['reopenedBy'] as Map<String, dynamic>,
-          ),
+        : UserRef.fromJson(json['reopenedBy'] as Map<String, dynamic>),
     reopenReason: json['reopenReason'] as String?,
     additionalProperties:
         TabDetail._extras(json, 'additionalProperties') == null

@@ -51,11 +51,11 @@ abstract mixin class $TabItemCopyWith<$Res>  {
   factory $TabItemCopyWith(TabItem value, $Res Function(TabItem) _then) = _$TabItemCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String productId,@JsonKey(required: true, disallowNullValue: true) String productName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_quantity, toJson: TabItem._write_quantity) int quantity,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_unitPriceCents, toJson: TabItem._write_unitPriceCents) int unitPriceCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_totalCents, toJson: TabItem._write_totalCents) int totalCents,@JsonKey(required: true) String? notes,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_createdAt, toJson: TabItem._write_createdAt) DateTime createdAt,@JsonKey(required: true, disallowNullValue: true) UserRef createdBy,@JsonKey(required: true, fromJson: TabItem._read_canceledAt, toJson: TabItem._write_canceledAt) DateTime? canceledAt,@JsonKey(required: true) TabItemCanceledBy? canceledBy,@JsonKey(required: true) String? cancelReason,@JsonKey(readValue: TabItem._extras, fromJson: TabItem._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String productId,@JsonKey(required: true, disallowNullValue: true) String productName,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_quantity, toJson: TabItem._write_quantity) int quantity,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_unitPriceCents, toJson: TabItem._write_unitPriceCents) int unitPriceCents,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_totalCents, toJson: TabItem._write_totalCents) int totalCents,@JsonKey(required: true) String? notes,@JsonKey(required: true, disallowNullValue: true, fromJson: TabItem._read_createdAt, toJson: TabItem._write_createdAt) DateTime createdAt,@JsonKey(required: true, disallowNullValue: true) UserRef createdBy,@JsonKey(required: true, fromJson: TabItem._read_canceledAt, toJson: TabItem._write_canceledAt) DateTime? canceledAt,@JsonKey(required: true) UserRef? canceledBy,@JsonKey(required: true) String? cancelReason,@JsonKey(readValue: TabItem._extras, fromJson: TabItem._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$UserRefCopyWith<$Res> get createdBy;$TabItemCanceledByCopyWith<$Res>? get canceledBy;
+$UserRefCopyWith<$Res> get createdBy;$UserRefCopyWith<$Res>? get canceledBy;
 
 }
 /// @nodoc
@@ -81,7 +81,7 @@ as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore:
 as DateTime,createdBy: null == createdBy ? _self.createdBy : createdBy // ignore: cast_nullable_to_non_nullable
 as UserRef,canceledAt: freezed == canceledAt ? _self.canceledAt : canceledAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,canceledBy: freezed == canceledBy ? _self.canceledBy : canceledBy // ignore: cast_nullable_to_non_nullable
-as TabItemCanceledBy?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
+as UserRef?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
@@ -99,12 +99,12 @@ $UserRefCopyWith<$Res> get createdBy {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TabItemCanceledByCopyWith<$Res>? get canceledBy {
+$UserRefCopyWith<$Res>? get canceledBy {
     if (_self.canceledBy == null) {
     return null;
   }
 
-  return $TabItemCanceledByCopyWith<$Res>(_self.canceledBy!, (value) {
+  return $UserRefCopyWith<$Res>(_self.canceledBy!, (value) {
     return _then(_self.copyWith(canceledBy: value));
   });
 }

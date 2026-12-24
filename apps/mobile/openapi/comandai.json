@@ -3317,13 +3317,16 @@
             ]
           },
           "diningTable": {
-            "nullable": true,
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/DiningTableRef"
+              },
+              {
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "type": "object"
+            ]
           },
           "customerName": {
             "nullable": true,
@@ -3358,13 +3361,16 @@
             }
           },
           "closedBy": {
-            "nullable": true,
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/UserRef"
+              },
+              {
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "type": "object"
+            ]
           },
           "cancelReason": {
             "nullable": true,
@@ -3378,13 +3384,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "reopenedBy": {
-            "nullable": true,
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/UserRef"
+              },
+              {
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "type": "object"
+            ]
           },
           "reopenReason": {
             "nullable": true,
@@ -3521,13 +3530,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "canceledBy": {
-            "nullable": true,
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/UserRef"
+              },
+              {
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "type": "object"
+            ]
           },
           "cancelReason": {
             "nullable": true,
@@ -3592,13 +3604,16 @@
             ]
           },
           "diningTable": {
-            "nullable": true,
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/DiningTableRef"
+              },
+              {
+                "enum": [
+                  null
+                ]
               }
-            ],
-            "type": "object"
+            ]
           },
           "customerName": {
             "nullable": true,

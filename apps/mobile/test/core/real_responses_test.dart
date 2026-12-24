@@ -36,6 +36,12 @@ void main() {
         .map((e) => DiningTableStatus.fromJson(e as Map<String, Object?>))
         .toList();
     expect(tables, hasLength(10));
+    final free = tables.firstWhere((t) => t.number == 2);
+    expect(free.openSince, isNull);
+    expect(free.openSubtotalCents, 0);
+    final busy = tables.firstWhere((t) => t.number == 1);
+    expect(busy.openSince, isNotNull);
+    expect(busy.openSubtotalCents, greaterThan(0));
   });
 
   test('GET /tabs (abertas e fechadas)', () {
@@ -76,6 +82,14 @@ void main() {
     expect(t.closedBy?.name, 'Garçom Exemplo');
     expect(t.closedAt, isNotNull);
     expect(t.items.where((i) => i.canceledBy == null), isNotEmpty);
+  });
+
+  test('comanda reaberta: reopenedBy preenchido, closedBy nulo', () {
+    final t = TabDetail.fromJson(_map('tab_reopened'));
+    expect(t.status, TabDetailStatus.open);
+    expect(t.reopenedBy?.name, 'Admin Exemplo');
+    expect(t.reopenReason, 'Cliente pediu mais uma rodada');
+    expect(t.closedBy, isNull);
   });
 
   test('comanda cancelada', () {

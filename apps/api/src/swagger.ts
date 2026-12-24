@@ -19,7 +19,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 
   const document = SwaggerModule.createDocument(app, config);
   openAdditiveProperties(document.components?.schemas);
-  typeNullableRefs(document.components?.schemas);
+  nullableRefsAsAnyOf(document.components?.schemas);
   return document;
 }
 
@@ -52,24 +52,29 @@ export function setupSwagger(app: INestApplication): void {
 }
 
 /**
- * Referência anulável (`{ nullable: true, allOf: [{ $ref }] }`) sem `type`: o
- * swagger_parser só lê `nullable` junto de `type`, e gerava o campo como
- * obrigatório e não nulo (quebrando a leitura de `closedBy: null`). Com
- * `type: 'object'` o campo sai anulável (`TabDetailClosedBy?`). Continua
- * OpenAPI 3.0 válido.
+ * Referência anulável do Zod (`{ nullable: true, allOf: [{ $ref }] }`): o
+ * swagger_parser ignora `nullable` sem `type` e gerava o campo obrigatório e
+ * não nulo (quebrando a leitura de `closedBy: null`). A forma
+ * `{ anyOf: [{ $ref }, { enum: [null] }] }` gera `UserRef?` com o tipo
+ * compartilhado. Não pôr `nullable: true` no ramo nulo: isso volta a gerar uma
+ * classe inline por campo. Continua OpenAPI 3.0 válido.
  */
-function typeNullableRefs(node: unknown): void {
+function nullableRefsAsAnyOf(node: unknown): void {
   if (Array.isArray(node)) {
-    node.forEach(typeNullableRefs);
+    node.forEach(nullableRefsAsAnyOf);
   } else if (node && typeof node === 'object') {
     const record = node as Record<string, unknown>;
     if (
       record.nullable === true &&
       Array.isArray(record.allOf) &&
+      record.allOf.length === 1 &&
       !record.type
     ) {
-      record.type = 'object';
+      const [ref] = record.allOf as unknown[];
+      delete record.nullable;
+      delete record.allOf;
+      record.anyOf = [ref, { enum: [null] }];
     }
-    Object.values(record).forEach(typeNullableRefs);
+    Object.values(record).forEach(nullableRefsAsAnyOf);
   }
 }

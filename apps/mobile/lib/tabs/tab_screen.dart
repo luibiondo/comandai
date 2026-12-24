@@ -9,7 +9,6 @@ import '../core/error_view.dart';
 import '../core/money.dart';
 import '../floor/restaurant_provider.dart';
 import '../router.dart';
-import 'edit_tab_sheet.dart';
 import 'item_cancel_policy.dart';
 import 'tab_actions.dart';
 import 'tab_provider.dart';
@@ -38,7 +37,7 @@ class TabScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Editar mesa e nome',
               icon: const Icon(Icons.edit),
-              onPressed: () => showEditTabSheet(context, detail),
+              onPressed: () => editTab(context, detail),
             ),
         ],
       ),

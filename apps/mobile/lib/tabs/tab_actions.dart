@@ -11,10 +11,12 @@ import '../router.dart';
 import 'action_outcome.dart';
 import 'cancel_reason_dialog.dart';
 import 'close_tab_sheet.dart';
+import 'edit_tab_sheet.dart';
 import 'tab_provider.dart';
 import 'tabs_repository.dart';
 
-/// Ações da comanda aberta: cancelar item, cancelar comanda e fechar.
+/// Ações da comanda aberta: trocar mesa e nome, cancelar item, cancelar
+/// comanda e fechar.
 ///
 /// Container, router e messenger são pegos antes de qualquer `await`: a tela
 /// da comanda pode sair da árvore no meio (ex.: ao voltar para a lista).
@@ -59,6 +61,20 @@ class _Ctx {
       invalidateLists();
       router.go(Routes.tabs);
     }
+  }
+}
+
+Future<void> editTab(BuildContext context, TabDetail tab) async {
+  final ctx = _Ctx(context);
+  final outcome = await showEditTabSheet(context, tab);
+  switch (outcome) {
+    case null:
+      return;
+    case ActionOutcome(:final failure?):
+      ctx.fail(tab.id, failure);
+    case ActionOutcome(:final value?):
+      ctx.container.read(tabProvider(tab.id).notifier).replace(value);
+      ctx.invalidateLists();
   }
 }
 

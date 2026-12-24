@@ -5,13 +5,21 @@ import '../api/generated/exports.dart';
 import '../core/api_error.dart';
 import '../core/messages.dart';
 import '../floor/dining_tables_repository.dart';
-import 'tab_provider.dart';
+import 'action_outcome.dart';
 import 'table_picker.dart';
 import 'tabs_repository.dart';
 
 /// Folha para trocar a mesa e o nome do cliente de [tab].
-Future<void> showEditTabSheet(BuildContext context, TabDetail tab) {
-  return showModalBottomSheet<void>(
+///
+/// Sem rede ou com a mesa escolhida desativada (`DINING_TABLE_NOT_FOUND`), a
+/// folha fica aberta para tentar de novo. Outro erro fecha e volta em
+/// [ActionOutcome.failure]; `null` = fechou sem salvar ou sem alteração. Use
+/// `editTab` (tab_actions.dart), que trata o resultado.
+Future<ActionOutcome<TabDetail>?> showEditTabSheet(
+  BuildContext context,
+  TabDetail tab,
+) {
+  return showModalBottomSheet<ActionOutcome<TabDetail>>(
     context: context,
     isScrollControlled: true,
     enableDrag: false, // não dá para dispensar no meio do envio
@@ -65,28 +73,27 @@ class _EditTabSheetState extends ConsumerState<EditTabSheet> {
       _busy = true;
       _error = null;
     });
-    final id = widget.tab.id;
     try {
       final updated = await container
           .read(tabsRepositoryProvider)
-          .update(id, patch);
-      container.read(tabProvider(id).notifier).replace(updated);
-      container.invalidate(openTabsProvider);
-      container.invalidate(diningTablesProvider);
-      if (mounted) navigator.pop();
+          .update(widget.tab.id, patch);
+      if (mounted) navigator.pop(ActionOutcome.done(updated));
     } on ApiFailure catch (e) {
-      if (e is ApiError) {
-        if (e.code == ApiErrorCode.tabNotOpen) {
-          container.invalidate(tabProvider(id));
-        } else if (e.code == ApiErrorCode.diningTableNotFound) {
-          container.invalidate(diningTablesProvider);
-        }
-      }
+      final tableGone =
+          e is ApiError && e.code == ApiErrorCode.diningTableNotFound;
+      if (tableGone) container.invalidate(diningTablesProvider);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = messageFor(e);
-      });
+      if (e is NetworkFailure || tableGone) {
+        setState(() {
+          _busy = false;
+          _error = messageFor(e);
+          // A mesa escolhida sumiu da lista: volta para a atual da comanda,
+          // para o próximo Salvar não repetir o erro.
+          if (tableGone) _tableId = widget.tab.diningTable?.id;
+        });
+      } else {
+        navigator.pop(ActionOutcome<TabDetail>.failed(e));
+      }
     }
   }
 
@@ -132,6 +139,7 @@ class _EditTabSheetState extends ConsumerState<EditTabSheet> {
               TextField(
                 key: const Key('edit-tab-name'),
                 controller: _name,
+                maxLength: customerNameMaxLength,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Nome do cliente'),
               ),

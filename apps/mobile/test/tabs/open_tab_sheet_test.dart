@@ -207,4 +207,124 @@ void main() {
       verify(() => tables.list()).called(greaterThanOrEqualTo(1));
     },
   );
+
+  testWidgets('número acima de 9999 não envia', (tester) async {
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.enterText(find.byKey(const Key('open-tab-number')), '10000');
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    expect(find.text('Informe um número de 1 a 9999.'), findsOneWidget);
+    verifyNever(() => tabs.open(any(), id: any(named: 'id')));
+  });
+
+  testWidgets('nome do cliente limitado a 80 caracteres', (tester) async {
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    final field = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('open-tab-name')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field.maxLength, 80);
+  });
+
+  testWidgets(
+    'DINING_TABLE_NOT_FOUND volta para Sem mesa e o reenvio não manda a '
+    'mesa desativada',
+    (tester) async {
+      var first = true;
+      when(() => tabs.open(any(), id: any(named: 'id'))).thenAnswer((_) async {
+        if (first) {
+          first = false;
+          throw const ApiError(404, ApiErrorCode.diningTableNotFound, 'x', []);
+        }
+        return opened;
+      });
+      await pumpTabApp(tester, tabs: tabs, tables: tables);
+      await openSheet(tester);
+      await tester.tap(find.byKey(const Key('open-tab-table')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mesa 2').last);
+      await tester.pumpAndSettle();
+      when(() => tables.list())
+          .thenAnswer((_) async => [tableList[0], ...tableList.skip(2)]);
+      await tester.tap(submit());
+      await tester.pumpAndSettle();
+      expect(find.text('Mesa não encontrada ou desativada.'), findsOneWidget);
+      expect(find.text('Sem mesa'), findsOneWidget);
+
+      await tester.tap(submit());
+      await tester.pumpAndSettle();
+      final inputs = verify(() => tabs.open(captureAny(), id: any(named: 'id')))
+          .captured
+          .cast<OpenTabRequest>();
+      expect(inputs.map((i) => i.diningTableId), [tableList[1].id, null]);
+      expect(find.text('Comanda nº 50'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'falha ambígua (500) trava os campos, mostra Tentar de novo, recarrega a '
+    'lista e reenvia o mesmo pedido com o mesmo id',
+    (tester) async {
+      var fail = true;
+      when(() => tabs.open(any(), id: any(named: 'id'))).thenAnswer((_) async {
+        if (fail) throw const ApiError(500, ApiErrorCode.unknown, 'x', []);
+        return opened;
+      });
+      await pumpTabApp(tester, tabs: tabs, tables: tables);
+      await openSheet(tester);
+      await tester.enterText(find.byKey(const Key('open-tab-number')), '7');
+      clearInteractions(tabs);
+      await tester.tap(submit());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      verify(() => tabs.listOpen(diningTableId: any(named: 'diningTableId')))
+          .called(1);
+      for (final key in ['open-tab-number', 'open-tab-name']) {
+        final field = tester.widget<TextField>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextField),
+          ),
+        );
+        expect(field.enabled, isFalse, reason: key);
+      }
+
+      fail = false;
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      final c = verify(
+        () => tabs.open(captureAny(), id: captureAny(named: 'id')),
+      ).captured;
+      expect(c, hasLength(4));
+      expect(c[1], c[3]);
+      expect(
+        (c[0] as OpenTabRequest).toJson(),
+        (c[2] as OpenTabRequest).toJson(),
+      );
+      expect(find.text('Comanda nº 50'), findsOneWidget);
+    },
+  );
+
+  testWidgets('recusa de negócio não trava os campos', (tester) async {
+    when(() => tabs.open(any(), id: any(named: 'id')))
+        .thenThrow(const ApiError(409, ApiErrorCode.tabNumberInUse, 'x', []));
+    await pumpTabApp(tester, tabs: tabs, tables: tables);
+    await openSheet(tester);
+    await tester.enterText(find.byKey(const Key('open-tab-number')), '7');
+    await tester.tap(submit());
+    await tester.pumpAndSettle();
+    expect(submit(), findsOneWidget);
+    final field = tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const Key('open-tab-number')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field.enabled, isNot(false));
+  });
 }

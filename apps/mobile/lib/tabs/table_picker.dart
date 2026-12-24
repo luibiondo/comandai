@@ -18,7 +18,9 @@ class TablePicker extends StatelessWidget {
   final List<DiningTableStatus> tables;
   final String? value;
   final DiningTableRef? extra;
-  final ValueChanged<String?> onChanged;
+
+  /// `null` desabilita o seletor.
+  final ValueChanged<String?>? onChanged;
 
   @override
   Widget build(BuildContext context) {

@@ -49,6 +49,10 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
   final _numberFocus = FocusNode();
   late String? _tableId = widget.diningTableId;
   bool _busy = false;
+
+  /// Falha ambígua: a comanda pode ter sido aberta. Os campos travam e o
+  /// reenvio manda o mesmo pedido com o mesmo id (a API devolve a comanda já
+  /// aberta, D6); editar e reenviar perderia a edição sem aviso.
   bool _retry = false;
   String? _error;
 
@@ -85,18 +89,21 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
       navigator.pop();
       router.push(Routes.tab(tab.id));
     } on ApiFailure catch (e) {
+      // Se a comanda abriu sem a resposta chegar, ela aparece na lista e na
+      // mesa quando a folha fechar.
+      container.invalidate(openTabsProvider);
+      container.invalidate(diningTablesProvider);
       if (!mounted) return;
+      final code = e is ApiError ? e.code : null;
       setState(() {
         _busy = false;
-        _retry = e is NetworkFailure;
+        _retry = !isBusinessRejection(e);
         _error = messageFor(e);
+        // A mesa foi desativada e saiu da lista: volta para "Sem mesa", para
+        // o próximo envio não repetir o erro.
+        if (code == ApiErrorCode.diningTableNotFound) _tableId = null;
       });
-      if (e is ApiError && e.code == ApiErrorCode.tabNumberInUse) {
-        _numberFocus.requestFocus();
-      }
-      if (e is ApiError && e.code == ApiErrorCode.diningTableNotFound) {
-        ref.invalidate(diningTablesProvider);
-      }
+      if (code == ApiErrorCode.tabNumberInUse) _numberFocus.requestFocus();
     }
   }
 
@@ -128,6 +135,7 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
                   key: const Key('open-tab-number'),
                   controller: _number,
                   focusNode: _numberFocus,
+                  enabled: !_retry,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
@@ -138,8 +146,11 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
                     final text = v?.trim() ?? '';
                     if (text.isEmpty) return null;
                     final n = int.tryParse(text);
-                    return n == null || n < 1
-                        ? 'Informe um número maior que zero.'
+                    if (n == null || n < 1) {
+                      return 'Informe um número maior que zero.';
+                    }
+                    return n > tabNumberMax
+                        ? 'Informe um número de 1 a $tabNumberMax.'
                         : null;
                   },
                 ),
@@ -149,7 +160,9 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
                     key: const Key('open-tab-table'),
                     tables: value,
                     value: _tableId,
-                    onChanged: (v) => setState(() => _tableId = v),
+                    onChanged: _retry
+                        ? null
+                        : (v) => setState(() => _tableId = v),
                   ),
                   AsyncValue(:final error?) when !tables.isLoading => Text(
                     messageFor(toApiFailure(error)),
@@ -163,6 +176,8 @@ class _OpenTabSheetState extends ConsumerState<OpenTabSheet> {
                 TextFormField(
                   key: const Key('open-tab-name'),
                   controller: _name,
+                  enabled: !_retry,
+                  maxLength: customerNameMaxLength,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Nome do cliente (opcional)',

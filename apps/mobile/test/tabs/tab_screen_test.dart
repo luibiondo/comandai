@@ -162,7 +162,80 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
     await tester.pumpAndSettle();
     expect(find.text('Esta comanda não está mais aberta.'), findsOneWidget);
+    expect(find.byKey(const Key('edit-tab-name')), findsNothing);
     verify(() => tabs.get(withItems.id)).called(1);
+  });
+
+  testWidgets('TAB_NOT_FOUND no PATCH fecha a folha e volta para a lista', (
+    tester,
+  ) async {
+    when(() => tabs.update(any(), any()))
+        .thenThrow(const ApiError(404, ApiErrorCode.tabNotFound, 'x', []));
+    final router = await pumpTabApp(tester, tabs: tabs, tables: tables);
+    router.push('/tabs/${withItems.id}');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Editar mesa e nome'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('edit-tab-name')), 'Ana');
+    await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('edit-tab-name')), findsNothing);
+    expect(
+      find.text('Não encontrado. A lista foi atualizada.'),
+      findsOneWidget,
+    );
+    expect(router.state.uri.path, '/tabs');
+  });
+
+  testWidgets(
+    'DINING_TABLE_NOT_FOUND volta à mesa original e o reenvio não manda a '
+    'mesa desativada',
+    (tester) async {
+      var first = true;
+      when(() => tabs.update(any(), any())).thenAnswer((_) async {
+        if (first) {
+          first = false;
+          throw const ApiError(404, ApiErrorCode.diningTableNotFound, 'x', []);
+        }
+        return withItems;
+      });
+      await pumpTab(tester);
+      await tester.tap(find.byTooltip('Editar mesa e nome'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-tab-table')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mesa 2').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('edit-tab-name')), 'Ana');
+      when(() => tables.list())
+          .thenAnswer((_) async => [tableList[0], ...tableList.skip(2)]);
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mesa não encontrada ou desativada.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('edit-tab-table')),
+          matching: find.text('Mesa 1'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+      await tester.pumpAndSettle();
+      final c = verify(() => tabs.update(withItems.id, captureAny()));
+      expect((c.captured.last as TabPatch).toJson(), {'customerName': 'Ana'});
+      expect(find.byKey(const Key('edit-tab-name')), findsNothing);
+    },
+  );
+
+  testWidgets('nome do cliente limitado a 80 caracteres', (tester) async {
+    await pumpTab(tester);
+    await tester.tap(find.byTooltip('Editar mesa e nome'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('edit-tab-name')),
+    );
+    expect(field.maxLength, 80);
   });
 
   testWidgets('erro de carregamento mostra Tentar de novo', (tester) async {

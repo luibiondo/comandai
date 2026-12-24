@@ -5,6 +5,10 @@ import '../api/generated/comandai_api.dart';
 import '../core/api_error.dart';
 import '../core/dio_provider.dart';
 
+/// Limites da API (`apps/api/src/tabs/tabs.schemas.ts`).
+const tabNumberMax = 9999;
+const customerNameMaxLength = 80;
+
 /// Valor de um campo de [TabPatch] que PODE ser limpo: `Change(null)` limpa,
 /// `Change('x')` troca e o campo ausente (`null`) não muda.
 class Change<T> {

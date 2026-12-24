@@ -42,7 +42,11 @@ class FloorScreen extends ConsumerWidget {
       body: Polling(
         onTick: () => ref.invalidate(diningTablesProvider),
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(diningTablesProvider.future),
+          // O erro fica no estado do provider (lista antiga ou ErrorView);
+          // engolimos aqui para não escapar como erro não tratado.
+          onRefresh: () => ref
+              .refresh(diningTablesProvider.future)
+              .then<void>((_) {}, onError: (_) {}),
           child: switch (tables) {
             AsyncValue(:final value?) => _TableList(value),
             AsyncValue(:final error?) when !tables.isLoading => ErrorView(

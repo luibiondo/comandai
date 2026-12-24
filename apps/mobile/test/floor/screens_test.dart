@@ -152,6 +152,29 @@ void main() {
       expect(find.text('Mesa 1'), findsOneWidget);
     });
 
+    testWidgets('puxar para atualizar sem rede não gera erro não tratado', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      when(() => tables.list()).thenThrow(const NetworkFailure());
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mesa 1'), findsOneWidget);
+    });
+
+    testWidgets(
+      'puxar para atualizar no estado de erro não gera erro não tratado',
+      (tester) async {
+        when(() => tables.list()).thenThrow(const NetworkFailure());
+        await pumpApp(tester);
+        await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
+      },
+    );
+
     testWidgets('a cada 15 s consulta de novo', (tester) async {
       await pumpApp(tester);
       await tester.pump(const Duration(seconds: 15));
@@ -224,6 +247,31 @@ void main() {
       expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsOneWidget);
     });
+
+    testWidgets('puxar para atualizar sem rede não gera erro não tratado', (
+      tester,
+    ) async {
+      await pumpApp(tester, initial: '/tabs');
+      when(() => tabs.listOpen(diningTableId: null))
+          .thenThrow(const NetworkFailure());
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Comanda 1'), findsOneWidget);
+    });
+
+    testWidgets(
+      'puxar para atualizar no estado de erro não gera erro não tratado',
+      (tester) async {
+        when(() => tabs.listOpen(diningTableId: null))
+            .thenThrow(const NetworkFailure());
+        await pumpApp(tester, initial: '/tabs');
+        await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Sem conexão. Tente de novo.'), findsOneWidget);
+      },
+    );
 
     testWidgets('a cada 15 s consulta de novo, e para ao sair da rota', (
       tester,

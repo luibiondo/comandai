@@ -40,7 +40,10 @@ class OpenTabsScreen extends ConsumerWidget {
       body: Polling(
         onTick: () => ref.invalidate(provider),
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(provider.future),
+          // O erro fica no estado do provider (lista antiga ou ErrorView);
+          // engolimos aqui para não escapar como erro não tratado.
+          onRefresh: () =>
+              ref.refresh(provider.future).then<void>((_) {}, onError: (_) {}),
           child: switch (tabs) {
             AsyncValue(:final value?) => _TabList(value),
             AsyncValue(:final error?) when !tabs.isLoading => ErrorView(

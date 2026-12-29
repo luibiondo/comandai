@@ -25,7 +25,8 @@
     "db:seed": "npm run db:seed -w apps/api --",
     "mobile:analyze": "cd apps/mobile && flutter analyze",
     "mobile:test": "cd apps/mobile && flutter test",
-    "mobile:gen": "cd apps/mobile && flutter pub get && dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs"
+    "mobile:gen": "cd apps/mobile && flutter pub get && dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs",
+    "web:gen": "npm run gen -w apps/web"
   },
   "overrides": {
     "effect": "^3.22.5"

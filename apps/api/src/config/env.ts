@@ -46,6 +46,11 @@ export const envSchema = z.object({
   REFRESH_TOKEN_EXPIRES_IN: duration.prefault('30d'),
   /** Origens do portal web liberadas no CORS (lista separada por vírgula). */
   WEB_ORIGINS: originList.prefault('http://localhost:3000'),
+  /**
+   * Quantos proxies confiáveis existem na frente da API (`X-Forwarded-For`).
+   * 0 ignora o cabeçalho. Só ligue se ninguém alcança a API sem passar por eles.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -14,6 +14,11 @@ export const APP_OPTIONS = {
 /** Configuração HTTP comum à API real (`main.ts`) e aos testes e2e. */
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+  // Define o `req.ip` usado nos limites de tentativas.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.enableCors({
     origin: config.get('WEB_ORIGINS', { infer: true }),
     credentials: false,

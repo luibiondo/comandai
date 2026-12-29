@@ -1,0 +1,66 @@
+{
+  "id": "01a2990a-3f14-7828-9671-09491fb39ec4",
+  "number": 2,
+  "status": "CLOSED",
+  "diningTable": null,
+  "customerName": null,
+  "openedAt": "2026-12-21T14:38:35.290Z",
+  "openedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "closedAt": "2026-12-21T14:38:35.365Z",
+  "activeItemCount": 1,
+  "totals": {
+    "subtotalCents": 500,
+    "serviceFeeCents": 50,
+    "totalCents": 550
+  },
+  "items": [
+    {
+      "id": "01a2990a-3f21-7860-b209-926f979f9765",
+      "productId": "01a2329a-df97-72a0-8ed9-1ac460b93da3",
+      "productName": "Água sem gás",
+      "quantity": 2,
+      "unitPriceCents": 500,
+      "totalCents": 1000,
+      "notes": "sem gelo",
+      "createdAt": "2026-12-21T14:38:35.306Z",
+      "createdBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "canceledAt": "2026-12-21T14:38:35.321Z",
+      "canceledBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "cancelReason": "Cliente desistiu"
+    },
+    {
+      "id": "01a2990a-3f4a-738f-934d-663a5e4ae813",
+      "productId": "01a2329a-df97-72a0-8ed9-1ac460b93da3",
+      "productName": "Água sem gás",
+      "quantity": 1,
+      "unitPriceCents": 500,
+      "totalCents": 500,
+      "notes": null,
+      "createdAt": "2026-12-21T14:38:35.347Z",
+      "createdBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "canceledAt": null,
+      "canceledBy": null,
+      "cancelReason": null
+    }
+  ],
+  "closedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "cancelReason": null,
+  "reopenedAt": null,
+  "reopenedBy": null,
+  "reopenReason": null
+}

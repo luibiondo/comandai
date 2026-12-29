@@ -1,0 +1,6 @@
+{
+  "statusCode": 409,
+  "code": "TAB_NOT_OPEN",
+  "message": "A comanda não está aberta",
+  "error": "Conflict"
+}

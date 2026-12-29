@@ -1,0 +1,80 @@
+{
+  "id": "01930000-0000-7000-8000-0000000000a1",
+  "number": 1,
+  "status": "OPEN",
+  "diningTable": {
+    "id": "01a2329a-df1c-752f-addc-858f1fa8eebc",
+    "number": 1
+  },
+  "customerName": null,
+  "openedAt": "2026-12-02T16:59:15.536Z",
+  "openedBy": {
+    "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+    "name": "Garçom Exemplo"
+  },
+  "closedAt": null,
+  "activeItemCount": 3,
+  "totals": {
+    "subtotalCents": 8300,
+    "serviceFeeCents": 830,
+    "totalCents": 9130
+  },
+  "items": [
+    {
+      "id": "01930000-0000-7000-8000-0000000000b1",
+      "productId": "01a2329a-dff3-779e-9e4d-0a6f32065462",
+      "productName": "Prato feito",
+      "quantity": 2,
+      "unitPriceCents": 3200,
+      "totalCents": 6400,
+      "notes": null,
+      "createdAt": "2026-12-02T16:59:15.554Z",
+      "createdBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "canceledAt": null,
+      "canceledBy": null,
+      "cancelReason": null
+    },
+    {
+      "id": "01930000-0000-7000-8000-0000000000b2",
+      "productId": "01a2329a-df9f-7718-ba04-40b435c6a19e",
+      "productName": "Refrigerante lata",
+      "quantity": 2,
+      "unitPriceCents": 700,
+      "totalCents": 1400,
+      "notes": null,
+      "createdAt": "2026-12-02T16:59:15.565Z",
+      "createdBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "canceledAt": null,
+      "canceledBy": null,
+      "cancelReason": null
+    },
+    {
+      "id": "01a298bb-1bd0-7000-8123-456789abcdef",
+      "productId": "01a2329a-df97-72a0-8ed9-1ac460b93da3",
+      "productName": "Água sem gás",
+      "quantity": 1,
+      "unitPriceCents": 500,
+      "totalCents": 500,
+      "notes": null,
+      "createdAt": "2026-12-21T13:12:08.952Z",
+      "createdBy": {
+        "id": "01a2329a-dee1-7609-aebd-71cb3afdd750",
+        "name": "Garçom Exemplo"
+      },
+      "canceledAt": null,
+      "canceledBy": null,
+      "cancelReason": null
+    }
+  ],
+  "closedBy": null,
+  "cancelReason": null,
+  "reopenedAt": null,
+  "reopenedBy": null,
+  "reopenReason": null
+}

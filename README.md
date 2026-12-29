@@ -46,6 +46,15 @@ Os testes e2e (`npm run test:e2e -w apps/api`) usam Postgres de verdade: rode `n
 
 Outros scripts: `npm run build`, `npm run lint`, `npm test`, `npm run db:studio`, `npm run db:down`.
 
+App mobile (Flutter 3.50.3 instalado no WSL em `~/development/flutter`, na frente do `PATH`; detalhes em `apps/mobile/README.md`):
+
+| Script | O que faz |
+|---|---|
+| `npm run mobile:gen` | `pub get` + geração do client OpenAPI e do código (`swagger_parser` + `build_runner`) |
+| `npm run mobile:test` | `flutter test` |
+| `npm run mobile:analyze` | `flutter analyze` |
+| `npm run openapi:export -w apps/api` | Atualiza `apps/mobile/openapi/comandai.json` (exige Node ≥ 22.6); rode antes do `mobile:gen` quando a API mudar o contrato |
+
 ### API
 
 - Swagger UI em http://localhost:3001/docs e contrato OpenAPI em http://localhost:3001/docs/json (desligados com `NODE_ENV=production`).

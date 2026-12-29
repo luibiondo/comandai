@@ -43,6 +43,14 @@ describe('validateEnv', () => {
     ).toThrow(/ACCESS_TOKEN_EXPIRES_IN/);
   });
 
+  it('TRUST_PROXY: desligado por padrão, aceita a quantidade de proxies', () => {
+    expect(validateEnv(base).TRUST_PROXY).toBe(0);
+    expect(validateEnv({ ...base, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(() => validateEnv({ ...base, TRUST_PROXY: 'true' })).toThrow(
+      /TRUST_PROXY/,
+    );
+  });
+
   it('WEB_ORIGINS: usa o padrão quando não definido e lista as origens', () => {
     expect(validateEnv(base).WEB_ORIGINS).toEqual(['http://localhost:3000']);
     expect(

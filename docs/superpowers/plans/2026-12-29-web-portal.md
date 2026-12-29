@@ -1,6 +1,6 @@
 # Portal web (Next.js): plano de implementação
 
-> **Status: RASCUNHO.** As decisões D34 a D43 ainda não foram aprovadas. Nada deste plano deve ser executado antes disso.
+> **Status:** decisões D34 a D43 aprovadas em 29/12/2026, todas como recomendadas.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -37,7 +37,7 @@
 
 # Parte A: decisões
 
-## A.1 Decisões para validar
+## A.1 Decisões aprovadas (coluna "Recomendação")
 
 | # | Decisão | Recomendação | Alternativa |
 |---|---|---|---|
@@ -153,7 +153,7 @@ apps/web/e2e/                 # Playwright
 - [ ] Teste: `TAB_NOT_OPEN` recarrega a comanda; diálogo não fecha enquanto salva.
 - [ ] Commit `feat(web): add tab detail and actions`.
 
-### Task 6: Abrir comanda e lançar itens (só se D40)
+### Task 6: Abrir comanda e lançar itens (D40)
 
 - [ ] Abrir com número, mesa e cliente opcionais.
 - [ ] Lançar: cardápio por categoria, busca sem acento, carrinho com quantidade e observação, prévia "estimado".

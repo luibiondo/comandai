@@ -26,6 +26,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Client do portal está em dia
+        run: npm run gen:check -w apps/web
       - run: npm run lint
       - run: npm run build
       - run: npm test
@@ -61,6 +63,43 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:e2e -w apps/api -- --shard=${{ matrix.shard }}/2
+
+  web-e2e:
+    name: Portal e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: comandai
+          POSTGRES_PASSWORD: comandai
+          POSTGRES_DB: comandai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U comandai -d comandai"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run test:e2e -w apps/web
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: portal-e2e-relatorio
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
 
   mobile:
     name: App (client gerado, analyze, testes)
@@ -117,7 +156,7 @@ jobs:
   ci:
     name: CI ok
     if: always()
-    needs: [node, e2e, mobile, apk]
+    needs: [node, e2e, web-e2e, mobile, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

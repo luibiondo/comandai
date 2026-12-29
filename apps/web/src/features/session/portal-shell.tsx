@@ -112,7 +112,7 @@ function Frame({ children }: { children: ReactNode }) {
     </Stack>
   );
 
-  const paper = { width: WIDTH, boxSizing: "border-box" } as const;
+  const paper = { width: WIDTH, boxSizing: "border-box", borderWidth: "0 1px 0 0", borderRadius: 0 } as const;
   return (
     <Box sx={{ display: "flex", minHeight: "100dvh" }}>
       <Drawer variant="permanent" sx={{ display: { xs: "none", md: "block" }, width: WIDTH, flexShrink: 0, "& .MuiDrawer-paper": paper }}>

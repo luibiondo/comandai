@@ -31,7 +31,8 @@
       "node",
       "vitest/globals",
       "@testing-library/jest-dom"
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",

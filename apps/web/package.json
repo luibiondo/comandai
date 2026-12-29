@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "gen": "openapi-typescript ../mobile/openapi/comandai.json -o src/api/generated/schema.d.ts",
-    "gen:check": "npm run gen -- --check"
+    "gen:check": "npm run gen -- --check",
+    "test:e2e": "npm run build -w @comandai/api --prefix ../.. && NEXT_PUBLIC_API_URL=http://localhost:3101 next build && node --experimental-strip-types e2e/prepare-db.ts && playwright test"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -26,6 +27,7 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

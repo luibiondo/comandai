@@ -21,10 +21,14 @@ export function DailySalesChart({ days }: { days: SalesReport["byDay"] }) {
   const labelEvery = Math.ceil(days.length / 8);
   return (
     <Box aria-hidden sx={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 1.5 }}>
-      <Box sx={{ height: HEIGHT, display: "flex", flexDirection: "column", justifyContent: "space-between", textAlign: "right", my: "-0.6em" }}>
-        {[1, 0.5, 0].map((share) => (
-          <Typography key={share} variant="caption" sx={{ color: "text.secondary", lineHeight: 1.2 }}>
-            {formatCents(top * share)}
+      {/* Cada rótulo fica centrado na sua linha; o invisível só reserva a largura da coluna. */}
+      <Box sx={{ position: "relative", height: HEIGHT, textAlign: "right" }}>
+        <Typography variant="caption" sx={{ visibility: "hidden" }}>
+          {formatCents(top)}
+        </Typography>
+        {[0, 0.5, 1].map((fromTop) => (
+          <Typography key={fromTop} variant="caption" sx={{ position: "absolute", right: 0, top: `${fromTop * 100}%`, transform: "translateY(-50%)", color: "text.secondary", whiteSpace: "nowrap" }}>
+            {formatCents(top * (1 - fromTop))}
           </Typography>
         ))}
       </Box>

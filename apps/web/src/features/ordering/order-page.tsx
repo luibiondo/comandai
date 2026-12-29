@@ -144,7 +144,7 @@ function CatalogList({ catalog, disabled, onPick }: { catalog: Schemas["Catalog"
           </Typography>
           <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
             {group.products.map((product) => (
-              <Paper key={product.id} component={ButtonBase} disabled={disabled} onClick={() => onPick(product)} sx={{ p: 1.5, display: "flex", justifyContent: "space-between", gap: 1, textAlign: "left", opacity: disabled ? 0.5 : 1, "&:hover, &.Mui-focusVisible": { borderColor: "primary.main" } }}>
+              <Paper key={product.id} component={ButtonBase} disabled={disabled} onClick={() => onPick(product)} sx={{ font: "inherit", p: 1.5, display: "flex", justifyContent: "space-between", gap: 1, textAlign: "left", opacity: disabled ? 0.5 : 1, "&:hover, &.Mui-focusVisible": { borderColor: "primary.main" } }}>
                 <span>{product.name}</span>
                 <Box component="span" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: "text.secondary" }}>
                   {formatCents(product.priceCents)}

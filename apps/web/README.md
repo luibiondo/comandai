@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portal web (admin)
 
-## Getting Started
-
-First, run the development server:
+Portal do caixa/dono em Next.js (App Router), MUI e TanStack Query. Só `ADMIN` entra.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev:api   # na raiz: API em http://localhost:3001
+npm run dev:web   # na raiz: portal em http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script (`npm run ... -w apps/web`) | O que faz |
+|---|---|
+| `test` | Testes unitários e de componente (Vitest) |
+| `test:e2e` | Builda API e portal e roda o Playwright contra a API real, no banco `comandai_web_test` (**recriado do zero** a cada vez). Na primeira vez: `npx playwright install chromium` |
+| `gen` / `gen:check` | Gera / confere os tipos de `apps/mobile/openapi/comandai.json` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`SCREENSHOTS=/pasta npm run test:e2e -w apps/web` salva imagens das telas.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Variáveis (em `apps/web/.env.local`; os padrões servem para desenvolvimento)
 
-## Learn More
+| Variável | Uso |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | API vista pelo navegador. É gravada no **build** |
+| `API_URL` | API vista pelo servidor do Next (login e renovação da sessão) |
 
-To learn more about Next.js, take a look at the following resources:
+Em produção, a API precisa de `WEB_ORIGINS` com o endereço do portal e de `TRUST_PROXY` com o número de proxies à frente dela; sem ele, os limites de login e cadastro contam todos os clientes como um IP só. Exponha o portal atrás de um proxy que anote o `X-Forwarded-For`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Como funciona
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Sessão:** `/api/session/*` troca credenciais por tokens. O refresh token fica num cookie `httpOnly`; o access token, só em memória (`src/session/session-store.ts`). O navegador chama a API direto.
+- **Tempo real:** `src/realtime` mantém `GET /events` aberto e, a cada evento ou reconexão, invalida as consultas. Fora do ar, consulta a cada 30 s.
+- **Erros:** decididos pelo `code` (`src/lib/messages.ts`). Formulários usam `FormDialog`/`useFormSubmit`.
+- **Reenvio:** abrir comanda e lançar itens guardam o corpo enviado quando a resposta se perde e só reenviam idêntico.
+- **Datas:** sempre no fuso do restaurante (`src/lib/dates.ts`).

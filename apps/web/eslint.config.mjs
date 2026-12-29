@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Gerado do contrato da API (npm run gen).
     "src/api/generated/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

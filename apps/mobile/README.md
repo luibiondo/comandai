@@ -82,7 +82,20 @@ Sobre o contrato (`buildOpenApiDocument`, `apps/api/src/swagger.ts`):
 
 Smoke feito em 29/12/2026 no emulador `Medium_Phone_API_36.1` com o APK de release: login, abrir comanda, lançar, perder a resposta e reenviar sem duplicar, cancelar item e comanda, fechar sem taxa, modo avião, sessão restaurada e `ADMIN`.
 
+## Testar em um celular Android (cabo USB)
+
+1. No celular, ligue a **Depuração USB** (Opções do desenvolvedor), conecte o cabo e aceite o aviso.
+2. Baixe o APK de celular gerado pelo CI: `gh run download <id> -n comandai-apk-celular` (guardado por 7 dias).
+3. Suba a API (`npm run dev:api`) e, com o `adb.exe` do SDK do Windows:
+
+```bash
+adb.exe install -r app-release.apk
+adb.exe reverse tcp:3001 tcp:3001   # o 127.0.0.1:3001 do celular vira a API do PC
+```
+
+Refaça o `reverse` sempre que reconectar o cabo. Os dois APKs têm o mesmo id: instalar um substitui o outro.
+
 ## Pendências
 
-- Assinatura de release e `API_BASE_URL` de produção (o APK do CI usa a chave de debug e aponta para `10.0.2.2`).
+- Assinatura de release e `API_BASE_URL` de produção (o APK do CI usa a chave de debug e aponta para a API do PC).
 - Fora da fase 3 (D33): fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.

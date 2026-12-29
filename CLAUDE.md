@@ -159,7 +159,7 @@ Feito:
 - CI (`.github/workflows/ci.yml`, GitHub Actions, em todo PR e push na `main`):
   - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) app (lockfile, client gerado em dia, `analyze`, testes) e APK, e `Portal e2e` (Playwright). `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
   - A versão do Flutter fica fixa no workflow (`flutter-version`): ao atualizar o Flutter local, atualizar lá também.
-  - Job `APK Android (release)`: gera o artefato `comandai-apk-teste` (chave de debug, aponta para `10.0.2.2:3001`), só para teste.
+  - Job `APK Android (release)`: gera `comandai-apk-teste` (emulador, `10.0.2.2:3001`) e `comandai-apk-celular` (celular no cabo USB com `adb reverse`, `127.0.0.1:3001`), com chave de debug, só para teste.
 - Portal web (fase 4, plano `docs/superpowers/plans/2026-12-29-web-portal.md`), em `apps/web`:
   - Telas: login, cadastro, comandas ao vivo, comanda, lançar itens, histórico, vendas, cardápio, mesas, equipe, configurações. Detalhes em `apps/web/README.md`.
   - Decisões aprovadas (D34 a D43):

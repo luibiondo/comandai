@@ -151,6 +151,15 @@ jobs:
           path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
+      # Celular no cabo USB: `adb reverse tcp:3001 tcp:3001` leva este endereço à API do PC.
+      - run: flutter build apk --release --dart-define=API_BASE_URL=http://127.0.0.1:3001
+        working-directory: apps/mobile
+      - uses: actions/upload-artifact@v7
+        with:
+          name: comandai-apk-celular
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
 
   # Check único para exigir na proteção da main, mesmo que os jobs acima mudem de nome.
   ci:

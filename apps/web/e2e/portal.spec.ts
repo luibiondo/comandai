@@ -108,6 +108,8 @@ test("vendas dos últimos 7 dias e histórico", async () => {
   await expect(page.getByRole("table", { name: "Vendas por dia" }).getByRole("row")).toHaveCount(8);
   await shot("vendas-7-dias");
   await page.getByRole("link", { name: "Histórico" }).click();
+  // O Next mantém a página anterior escondida: sem esperar, o "7 dias" encontrado pode ser o de Vendas.
+  await expect(page.getByRole("heading", { level: 1, name: "Histórico de comandas" })).toBeVisible();
   await page.getByRole("button", { name: "7 dias" }).click();
   await expect(page.getByRole("link", { name: /^Comanda \d+$/ }).first()).toBeVisible();
 });

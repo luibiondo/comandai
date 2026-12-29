@@ -74,8 +74,15 @@ Sobre o contrato (`buildOpenApiDocument`, `apps/api/src/swagger.ts`):
 - Localização pt-BR do Material vem de `GlobalMaterialLocalizations.delegates` (`package:material_ui`).
 - Dinheiro em centavos (`int`); formatação só na tela. Totais mostrados vêm da API; o único cálculo local é a prévia do carrinho ("estimado").
 
+## Testar no emulador Android (Windows) sem toolchain no WSL
+
+1. Baixe o APK gerado pelo CI: `gh run download <id> -n comandai-apk-teste` (guardado por 7 dias).
+2. Abra um emulador no Windows e instale com o `adb.exe` do SDK do Windows: `adb.exe install -r app-release.apk`.
+3. Suba a API no WSL (`npm run dev:api`). Ela escuta em `0.0.0.0` para o emulador alcançá-la por `10.0.2.2`.
+
+Smoke feito em 29/12/2026 no emulador `Medium_Phone_API_36.1` com o APK de release: login, abrir comanda, lançar, perder a resposta e reenviar sem duplicar, cancelar item e comanda, fechar sem taxa, modo avião, sessão restaurada e `ADMIN`.
+
 ## Pendências
 
-- Smoke test no emulador Android (entrar, abrir comanda, lançar, cair a rede e reenviar sem duplicar, cancelar, fechar) ainda não foi feito: o WSL não tem o toolchain Android.
-- Conferir `flutter build apk --release`.
+- Assinatura de release e `API_BASE_URL` de produção (o APK do CI usa a chave de debug e aponta para `10.0.2.2`).
 - Fora da fase 3 (D33): fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.

@@ -113,11 +113,11 @@ apps/web/e2e/                 # Playwright
 
 **Files:** `apps/web/package.json`, `app/layout.tsx`, `app/providers.tsx`, `api/generated/`, `lib/*`, Vitest.
 
-- [ ] Instalar MUI (com `@mui/material-nextjs`), TanStack Query, `openapi-fetch`, `openapi-typescript`, Vitest e Testing Library.
-- [ ] Script `web:gen` gera `schema.d.ts` de `apps/mobile/openapi/comandai.json`; o CI falha se estiver velho.
-- [ ] Testes e código: `formatCents(8580)` → `R$ 85,80`; `parseMoney("12,50")` → `1250`, recusando negativo e mais de 2 casas; `toApiError` lê `code` e trata corpo fora do formato; toda entrada de A.3 tem mensagem.
-- [ ] Variáveis: `NEXT_PUBLIC_API_URL` (navegador) e `API_URL` (servidor), no `.env.example`.
-- [ ] Commit `feat(web): set up portal foundation`.
+- [x] Instalar MUI (com `@mui/material-nextjs`), TanStack Query, `openapi-fetch`, `openapi-typescript`, Vitest e Testing Library.
+- [x] Script `web:gen` gera `schema.d.ts` de `apps/mobile/openapi/comandai.json`; o CI falha se estiver velho.
+- [x] Testes e código: `formatCents(8580)` → `R$ 85,80`; `parseMoney("12,50")` → `1250`, recusando negativo e mais de 2 casas; `toApiError` lê `code` e trata corpo fora do formato; toda entrada de A.3 tem mensagem.
+- [x] Variáveis: `NEXT_PUBLIC_API_URL` (navegador) e `API_URL` (servidor), no `.env.example`.
+- [x] Commit `feat(web): set up portal foundation`.
 
 ### Task 2: Sessão, login e cadastro
 
@@ -125,60 +125,60 @@ apps/web/e2e/                 # Playwright
 
 **Interfaces:** os handlers devolvem `{ accessToken, expiresIn, user }` e **nunca** o refresh token. `sessionStore.getAccessToken()` renova quando falta menos de 30 s para expirar. `useSession()` dá `{ user, logout }`.
 
-- [ ] API: teste e2e de que, com `TRUST_PROXY`, dois `X-Forwarded-For` diferentes têm limites separados e, sem ele, o cabeçalho é ignorado.
-- [ ] Handlers: testes de que o refresh token só sai no `Set-Cookie`, de que `Origin` diferente do portal recebe 403 e de que 401 no refresh apaga o cookie. Erro de rede no refresh **não** apaga.
-- [ ] Client: teste de que cinco 401 simultâneos geram um refresh, cada requisição é repetida uma vez e falha definitiva limpa o cache.
-- [ ] Refresh entre abas protegido por `navigator.locks`, com teste.
-- [ ] Login de `EMPLOYEE`: chama logout e mostra o aviso (D38). Troca da própria senha passa por `/api/session/password`, porque devolve tokens novos.
-- [ ] Commits `feat(api): support trusted proxy` e `feat(web): add session, login and signup`.
+- [x] API: teste e2e de que, com `TRUST_PROXY`, dois `X-Forwarded-For` diferentes têm limites separados e, sem ele, o cabeçalho é ignorado.
+- [x] Handlers: testes de que o refresh token só sai no `Set-Cookie`, de que `Origin` diferente do portal recebe 403 e de que 401 no refresh apaga o cookie. Erro de rede no refresh **não** apaga.
+- [x] Client: teste de que cinco 401 simultâneos geram um refresh, cada requisição é repetida uma vez e falha definitiva limpa o cache.
+- [x] Refresh entre abas protegido por `navigator.locks`, com teste.
+- [x] Login de `EMPLOYEE`: chama logout e mostra o aviso (D38). Troca da própria senha passa por `/api/session/password`, porque devolve tokens novos.
+- [x] Commits `feat(api): support trusted proxy` e `feat(web): add session, login and signup`.
 
 ### Task 3: Estrutura do portal e configurações
 
-- [ ] Layout com menu lateral (gaveta em telas estreitas), nome do restaurante, usuário e "Sair". Destino após login: `/comandas`.
-- [ ] Configurações: nome, taxa (0 a 30%), fuso (lista `Intl.supportedValuesOf`), hora de corte (0 a 11) e troca de senha. Testar limites e envio só do que mudou.
-- [ ] Commit `feat(web): add portal shell and settings`.
+- [x] Layout com menu lateral (gaveta em telas estreitas), nome do restaurante, usuário e "Sair". Destino após login: `/comandas`.
+- [x] Configurações: nome, taxa (0 a 30%), fuso (lista `Intl.supportedValuesOf`), hora de corte (0 a 11) e troca de senha. Testar limites e envio só do que mudou.
+- [x] Commit `feat(web): add portal shell and settings`.
 
 ### Task 4: Comandas ao vivo
 
-- [ ] `sse-parser`: testes com evento partido entre pedaços, comentário de heartbeat, vários eventos num pedaço e `\r\n`.
-- [ ] `useTabEvents`: reconexão com espera crescente (1 s até 30 s) e token novo; ao reconectar, invalida todas as comandas; sem heartbeat por 60 s, reconecta. Testes com relógio falso.
-- [ ] Tela: comandas abertas com número, mesa, cliente, tempo aberta e total; filtro por mesa e busca por número; aviso discreto quando o tempo real estiver fora.
-- [ ] Commit `feat(web): add live tabs board`.
+- [x] `sse-parser`: testes com evento partido entre pedaços, comentário de heartbeat, vários eventos num pedaço e `\r\n`.
+- [x] `useTabEvents`: reconexão com espera crescente (1 s até 30 s) e token novo; ao reconectar, invalida todas as comandas; sem heartbeat por 60 s, reconecta. Testes com relógio falso.
+- [x] Tela: comandas abertas com número, mesa, cliente, tempo aberta e total; filtro por mesa e busca por número; aviso discreto quando o tempo real estiver fora.
+- [x] Commit `feat(web): add live tabs board`.
 
 ### Task 5: Comanda
 
-- [ ] Itens (cancelados riscados, com motivo), totais, quem abriu, fechou e reabriu.
-- [ ] Ações: trocar mesa, número ou cliente; cancelar item e comanda com motivo; fechar com ou sem taxa; reabrir com motivo. Os botões seguem o status.
-- [ ] `PATCH` diferencia campo ausente de `null` (limpar), com teste.
-- [ ] Teste: `TAB_NOT_OPEN` recarrega a comanda; diálogo não fecha enquanto salva.
-- [ ] Commit `feat(web): add tab detail and actions`.
+- [x] Itens (cancelados riscados, com motivo), totais, quem abriu, fechou e reabriu.
+- [x] Ações: trocar mesa, número ou cliente; cancelar item e comanda com motivo; fechar com ou sem taxa; reabrir com motivo. Os botões seguem o status.
+- [x] `PATCH` diferencia campo ausente de `null` (limpar), com teste.
+- [x] Teste: `TAB_NOT_OPEN` recarrega a comanda; diálogo não fecha enquanto salva.
+- [x] Commit `feat(web): add tab detail and actions`.
 
 ### Task 6: Abrir comanda e lançar itens (D40)
 
-- [ ] Abrir com número, mesa e cliente opcionais.
-- [ ] Lançar: cardápio por categoria, busca sem acento, carrinho com quantidade e observação, prévia "estimado".
-- [ ] Teste: falha ambígua trava o carrinho; "Tentar de novo" envia corpo idêntico; "Descartar pedido" libera.
-- [ ] Teste: `PRODUCT_UNAVAILABLE` marca as linhas e preserva o resto.
-- [ ] Commit `feat(web): open tabs and add items`.
+- [x] Abrir com número, mesa e cliente opcionais.
+- [x] Lançar: cardápio por categoria, busca sem acento, carrinho com quantidade e observação, prévia "estimado".
+- [x] Teste: falha ambígua trava o carrinho; "Tentar de novo" envia corpo idêntico; "Descartar pedido" libera.
+- [x] Teste: `PRODUCT_UNAVAILABLE` marca as linhas e preserva o resto.
+- [x] Commit `feat(web): open tabs and add items`.
 
 ### Task 7: Cardápio, mesas e equipe
 
-- [ ] Cardápio: categorias (criar, editar, ordenar, excluir avisando que os produtos ficam sem categoria) e produtos (criar, editar, ativar/desativar, filtros).
-- [ ] Mesas: criar, editar, ativar/desativar, com tratamento de `DINING_TABLE_HAS_OPEN_TABS`.
-- [ ] Equipe: criar, editar, mudar papel, desativar e definir senha, avisando que a pessoa será desconectada. Esconder em si mesmo o que daria `SELF_LOCKOUT`.
-- [ ] Testes de formulário para cada erro de campo de A.3.
-- [ ] Commits `feat(web): manage menu`, `feat(web): manage tables`, `feat(web): manage team`.
+- [x] Cardápio: categorias (criar, editar, ordenar, excluir avisando que os produtos ficam sem categoria) e produtos (criar, editar, ativar/desativar, filtros).
+- [x] Mesas: criar, editar, ativar/desativar, com tratamento de `DINING_TABLE_HAS_OPEN_TABS`.
+- [x] Equipe: criar, editar, mudar papel, desativar e definir senha, avisando que a pessoa será desconectada. Esconder em si mesmo o que daria `SELF_LOCKOUT`.
+- [x] Testes de formulário para cada erro de campo de A.3.
+- [x] Commits `feat(web): manage menu`, `feat(web): manage tables`, `feat(web): manage team`.
 
 ### Task 8: Histórico e relatório
 
-- [ ] `dates.ts`: "hoje" operacional com fuso e hora de corte. Testes às 04:59 e 05:00 e com navegador em outro fuso.
-- [ ] Histórico: fechadas e canceladas, período, número, "Carregar mais" por cursor, link para a comanda.
-- [ ] Relatório: atalhos (hoje, ontem, 7 dias, mês), totais, gráfico por dia, tabelas por produto e garçom. A taxa de serviço aparece só no total (D16).
-- [ ] Commit `feat(web): add history and sales report`.
+- [x] `dates.ts`: "hoje" operacional com fuso e hora de corte. Testes às 04:59 e 05:00 e com navegador em outro fuso.
+- [x] Histórico: fechadas e canceladas, período, número, "Carregar mais" por cursor, link para a comanda.
+- [x] Relatório: atalhos (hoje, ontem, 7 dias, mês), totais, gráfico por dia, tabelas por produto e garçom. A taxa de serviço aparece só no total (D16).
+- [x] Commit `feat(web): add history and sales report`.
 
 ### Task 9: Testes de ponta a ponta, CI e documentação
 
-- [ ] Playwright contra a API real com banco próprio (`comandai_web_test`, migrado e com seed): login; fluxo de comanda até fechar e reabrir; comanda aberta pela API aparecendo ao vivo; criar produto; relatório.
-- [ ] Job `Portal e2e` no `ci.yml`, incluído no `needs` do `CI ok`, com relatório salvo em caso de falha.
-- [ ] Atualizar `README.md` e `CLAUDE.md` (decisões, padrões do web, estado atual).
-- [ ] Rodar tudo, conferir as telas em 1366 px e 390 px e abrir o PR.
+- [x] Playwright contra a API real com banco próprio (`comandai_web_test`, migrado e com seed): login; fluxo de comanda até fechar e reabrir; comanda aberta pela API aparecendo ao vivo; criar produto; relatório.
+- [x] Job `Portal e2e` no `ci.yml`, incluído no `needs` do `CI ok`, com relatório salvo em caso de falha.
+- [x] Atualizar `README.md` e `CLAUDE.md` (decisões, padrões do web, estado atual).
+- [x] Rodar tudo, conferir as telas em 1366 px e 390 px e abrir o PR.

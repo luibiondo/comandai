@@ -37,10 +37,10 @@ Ideia central: no mesmo ambiente, **anotar pedidos e controlar as comandas**.
 | Auth | **JWT** (`@nestjs/jwt`) + guards próprios, papéis `ADMIN` / `EMPLOYEE` | decidido |
 | Contrato da API | **OpenAPI** (`@nestjs/swagger`) gerado a partir de schemas **Zod** | decidido |
 
-Propostas ainda não confirmadas (tratar como sugestão, validar antes de adotar):
-- Web: MUI + TanStack Query.
+Decididos depois:
+- Web: MUI + TanStack Query (D35, D36).
 - Tempo real: decidido em D17 (SSE em `GET /events`, não WebSocket); implementado na fase 2.
-- Client TS do OpenAPI para o web (o Dart já é gerado com `swagger_parser`, decidido em D25).
+- Client TS do OpenAPI para o web: `openapi-typescript` + `openapi-fetch` (D36); o Dart é gerado com `swagger_parser` (D25).
 
 ## 4. Princípios de arquitetura (propostos)
 
@@ -157,9 +157,19 @@ Feito:
   - Smoke no emulador Android feito com o APK de release gerado no CI (passo a passo em `apps/mobile/README.md`). Pendente: assinatura de release e `API_BASE_URL` de produção.
   - A API escuta em `0.0.0.0`: com o padrão (`::`), o WSL não repassa a porta ao `127.0.0.1` do Windows e o emulador não a alcança.
 - CI (`.github/workflows/ci.yml`, GitHub Actions, em todo PR e push na `main`):
-  - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) app (lockfile, client gerado em dia, `analyze`, testes) e APK. `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
+  - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) app (lockfile, client gerado em dia, `analyze`, testes) e APK, e `Portal e2e` (Playwright). `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
   - A versão do Flutter fica fixa no workflow (`flutter-version`): ao atualizar o Flutter local, atualizar lá também.
   - Job `APK Android (release)`: gera o artefato `comandai-apk-teste` (chave de debug, aponta para `10.0.2.2:3001`), só para teste.
+- Portal web (fase 4, plano `docs/superpowers/plans/2026-12-29-web-portal.md`), em `apps/web`:
+  - Telas: login, cadastro, comandas ao vivo, comanda, lançar itens, histórico, vendas, cardápio, mesas, equipe, configurações. Detalhes em `apps/web/README.md`.
+  - Decisões aprovadas (D34 a D43):
+    - D34: refresh token em cookie `httpOnly` gravado pelo Next (`/api/session/*`); access token em memória; o navegador chama a API direto.
+    - D35: MUI. D36: TanStack Query + `openapi-typescript`/`openapi-fetch`, do mesmo snapshot do app.
+    - D37: SSE por `fetch`, só invalida consultas; consulta a cada 30 s enquanto estiver fora.
+    - D38: só `ADMIN` entra. D39/D40: todas as telas, inclusive abrir comanda e lançar itens.
+    - D41: Vitest + Playwright contra a API real, no CI (`Portal e2e`).
+    - D42: fora da fase: pagamentos, dividir conta, estoque, impressão, exportação, "esqueci a senha", tema escuro.
+    - D43: `TRUST_PROXY` na API (padrão 0) e o Next repassa `X-Forwarded-For`, para os limites por IP valerem por cliente.
 
 ## 7. Próximos passos (em ordem)
 
@@ -169,7 +179,7 @@ Feito:
 4. ~~API do app (rotas do garçom).~~ Feito (plano `2026-12-01-api-app-routes`).
 5. ~~API do web/admin (fase 2).~~ Feito (plano `2026-12-16-api-admin-routes`).
 6. ~~App do garçom em Flutter (fase 3).~~ Feito (plano `2026-12-21-mobile-app`).
-7. Portal web (Next.js).
+7. ~~Portal web (Next.js, fase 4).~~ Feito (plano `2026-12-29-web-portal`).
 
 ## 8. Convenções
 
@@ -201,4 +211,10 @@ Feito:
   - Polling de 15 s só com a rota visível e o app em primeiro plano; recarrega ao voltar.
   - Sheets não fecham enquanto salvam. Localização pt-BR vem de `GlobalMaterialLocalizations.delegates` (`package:material_ui`).
   - Dinheiro em centavos; totais mostrados vêm da API (único cálculo local: prévia "estimado" do carrinho). Refresh token só no `flutter_secure_storage`; nunca gravar senha.
-  - Mudou o contrato da API: `openapi:export` e depois `mobile:gen`, e commitar o JSON e o código gerado.
+  - Mudou o contrato da API: `openapi:export`, depois `mobile:gen` e `web:gen`, e commitar o JSON e o código gerado.
+- Padrões do portal (`apps/web`):
+  - Telas em `src/features/*`; as páginas em `src/app` só as montam. Chame a API com `unwrap(api.GET(...))`; escritas com `useAction`/`useTabAction`, que recarregam as listas também quando a API recusa.
+  - Refresh token nunca no corpo de uma resposta nem no JavaScript; access token nunca em storage. Rotas `/api/session/*` conferem o `Origin`.
+  - Erro decidido pelo `code`: mensagem nova em `src/lib/messages.ts`; erro de campo com `codeFields` ou `FieldError`.
+  - Falha ambígua ao abrir comanda ou lançar itens trava o formulário e reenvia o corpo idêntico.
+  - Datas de calendário só por `src/lib/dates.ts`, no fuso do restaurante.

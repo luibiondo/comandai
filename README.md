@@ -46,7 +46,7 @@ Os testes e2e (`npm run test:e2e -w apps/api`) usam Postgres de verdade: rode `n
 
 Outros scripts: `npm run build`, `npm run lint`, `npm test`, `npm run db:studio`, `npm run db:down`.
 
-CI (`.github/workflows/ci.yml`, em todo PR e push na `main`): lint, build e testes da API e do web, e2e da API com Postgres e, no app, client gerado em dia, `analyze` e testes. O check `CI ok` resume tudo.
+CI (`.github/workflows/ci.yml`, em todo PR e push na `main`): lint, build e testes da API e do web, e2e da API com Postgres e, no app, client gerado em dia, `analyze`, testes e APK de release. O check `CI ok` resume tudo.
 
 App mobile (Flutter 3.50.3 instalado no WSL em `~/development/flutter`, na frente do `PATH`; detalhes em `apps/mobile/README.md`):
 

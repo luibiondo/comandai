@@ -154,11 +154,12 @@ Feito:
     - D32: testes unitários e de widget com `http_mock_adapter`/`mocktail`; sem teste automático contra a API real, só smoke manual no emulador com o seed.
     - D33: fora da fase 3: fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.
   - Padrões novos: ver "Padrões do app (`apps/mobile`)" na seção 8.
-  - Pendente: smoke no emulador Android (sem toolchain Android no WSL) e `flutter build apk --release`.
+  - Smoke no emulador Android feito com o APK de release gerado no CI (passo a passo em `apps/mobile/README.md`). Pendente: assinatura de release e `API_BASE_URL` de produção.
+  - A API escuta em `0.0.0.0`: com o padrão (`::`), o WSL não repassa a porta ao `127.0.0.1` do Windows e o emulador não a alcança.
 - CI (`.github/workflows/ci.yml`, GitHub Actions, em todo PR e push na `main`):
-  - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) e app (lockfile, client gerado em dia, `analyze`, testes). `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
+  - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) app (lockfile, client gerado em dia, `analyze`, testes) e APK. `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
   - A versão do Flutter fica fixa no workflow (`flutter-version`): ao atualizar o Flutter local, atualizar lá também.
-  - Ainda sem build do APK no CI.
+  - Job `APK Android (release)`: gera o artefato `comandai-apk-teste` (chave de debug, aponta para `10.0.2.2:3001`), só para teste.
 
 ## 7. Próximos passos (em ordem)
 
@@ -167,7 +168,7 @@ Feito:
 3. ~~Auth (JWT + papéis) e Swagger/OpenAPI.~~ Feito.
 4. ~~API do app (rotas do garçom).~~ Feito (plano `2026-12-01-api-app-routes`).
 5. ~~API do web/admin (fase 2).~~ Feito (plano `2026-12-16-api-admin-routes`).
-6. ~~App do garçom em Flutter (fase 3).~~ Feito (plano `2026-12-21-mobile-app`); falta o smoke no emulador e o `flutter build apk --release`.
+6. ~~App do garçom em Flutter (fase 3).~~ Feito (plano `2026-12-21-mobile-app`).
 7. Portal web (Next.js).
 
 ## 8. Convenções

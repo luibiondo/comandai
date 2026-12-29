@@ -18,6 +18,8 @@ async function bootstrap() {
     setupSwagger(app);
   }
 
-  await app.listen(config.get('PORT', { infer: true }));
+  // IPv4 explícito: no padrão (`::`), o WSL só repassa a porta ao Windows por `::1`,
+  // e o emulador Android (10.0.2.2 -> 127.0.0.1 do Windows) não alcança a API.
+  await app.listen(config.get('PORT', { infer: true }), '0.0.0.0');
 }
 await bootstrap();

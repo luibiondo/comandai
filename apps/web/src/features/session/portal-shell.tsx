@@ -27,6 +27,7 @@ import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRestaurant } from "@/features/settings/use-restaurant";
+import { RealtimeProvider } from "@/realtime/realtime-provider";
 import { sessionStore } from "@/session/session-store";
 import { useSession } from "@/session/use-session";
 
@@ -53,7 +54,11 @@ export function PortalShell({ children, restoreOnMount = false }: { children: Re
     if (status === "signedOut") router.replace("/entrar");
   }, [status, router]);
 
-  if (status === "signedIn") return <Frame>{children}</Frame>;
+  if (status === "signedIn") return (
+      <RealtimeProvider>
+        <Frame>{children}</Frame>
+      </RealtimeProvider>
+    );
   return (
     <Stack spacing={2} sx={{ minHeight: "100dvh", alignItems: "center", justifyContent: "center" }}>
       {status === "offline" ? (

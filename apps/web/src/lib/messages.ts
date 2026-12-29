@@ -23,7 +23,7 @@ const MESSAGES: Record<string, string> = {
   LAST_ADMIN: "O restaurante precisa de pelo menos um administrador ativo.",
   INVALID_CURRENT_PASSWORD: "Senha atual incorreta.",
   INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
-  INVALID_RANGE: "Período inválido.",
+  INVALID_RANGE: "Período inválido. Use até 366 dias.",
   TOO_MANY_REQUESTS: "Muitas tentativas. Aguarde e tente de novo.",
   EMPLOYEE_NOT_ALLOWED: "O portal é só para administradores. Use o app do garçom.",
 };

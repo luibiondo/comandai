@@ -155,6 +155,10 @@ Feito:
     - D33: fora da fase 3: fila offline persistente, SSE no app, histórico, telas de admin, impressão, push, dividir conta, pagamentos, iOS na loja.
   - Padrões novos: ver "Padrões do app (`apps/mobile`)" na seção 8.
   - Pendente: smoke no emulador Android (sem toolchain Android no WSL) e `flutter build apk --release`.
+- CI (`.github/workflows/ci.yml`, GitHub Actions, em todo PR e push na `main`):
+  - Jobs: API e web (lint, build, testes), e2e da API em 2 partes (`--shard`, cada uma com o próprio Postgres 17) e app (lockfile, client gerado em dia, `analyze`, testes). `CI ok` junta o resultado de todos: é o check a exigir na proteção da `main`.
+  - A versão do Flutter fica fixa no workflow (`flutter-version`): ao atualizar o Flutter local, atualizar lá também.
+  - Ainda sem build do APK no CI.
 
 ## 7. Próximos passos (em ordem)
 

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Push novo no mesmo PR cancela a execução anterior; na main, cada commit roda até o fim.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  node:
+    name: API e web (lint, build, testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
+  e2e:
+    name: API e2e (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Cada parte tem o próprio Postgres: os testes compartilham o banco e não podem rodar juntos nele.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: comandai
+          POSTGRES_PASSWORD: comandai
+          POSTGRES_DB: comandai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U comandai -d comandai"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e -w apps/api -- --shard=${{ matrix.shard }}/2
+
+  mobile:
+    name: App (client gerado, analyze, testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - name: Conferir pubspec.lock
+        run: flutter pub get --enforce-lockfile
+        working-directory: apps/mobile
+      - run: npm run mobile:gen
+      - name: Client gerado está em dia
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff
+            echo "::error::Código gerado desatualizado. Rode 'npm run mobile:gen' e commite o resultado."
+            exit 1
+          fi
+      - run: npm run mobile:analyze
+      - run: npm run mobile:test
+
+  # Check único para exigir na proteção da main, mesmo que os jobs acima mudem de nome.
+  ci:
+    name: CI ok
+    if: always()
+    needs: [node, e2e, mobile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos os jobs passaram
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = "false"
